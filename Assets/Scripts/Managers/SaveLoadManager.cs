@@ -38,10 +38,24 @@ public class SaveLoadManager : Singleton<SaveLoadManager>
             return false;
         }
 
-        if (ES3.DirectoryExists(slotManager.slotDirectory) &&
-            ES3.GetFiles(slotManager.slotDirectory).Count(file =>
-                file.EndsWith(slotManager.slotExtension, StringComparison.OrdinalIgnoreCase)) >= MaxSaveSlots)
-            return false;
+        if (ES3.DirectoryExists(slotManager.slotDirectory))
+        {
+            var saveFiles = ES3.GetFiles(slotManager.slotDirectory)
+                .Where(file => file.EndsWith(slotManager.slotExtension, StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+
+            if (saveFiles.Length >= MaxSaveSlots)
+            {
+                var oldestSave = saveFiles
+                    .OrderBy(GetLastSavedAt)
+                    .First();
+                var oldestSavePath = slotManager.slotDirectory + oldestSave;
+
+                ES3.DeleteFile(oldestSavePath, new ES3Settings(ES3.Location.Cache));
+                ES3.DeleteFile(oldestSavePath, new ES3Settings(ES3.Location.File));
+                Debug.Log($"Deleted the oldest save slot to make room for a new game: {oldestSavePath}", this);
+            }
+        }
 
         var slotName = DateTime.Now.ToString("yyyyMMdd_HHmmss");
         var baseName = slotName;
@@ -93,6 +107,26 @@ public class SaveLoadManager : Singleton<SaveLoadManager>
             OutfitManager.GetOutfitSaveId(startingHeroOutfit),
             CurrentSettings);
         return true;
+    }
+
+    private DateTime GetLastSavedAt(string saveFile)
+    {
+        var settings = new ES3Settings(slotManager.slotDirectory + saveFile)
+        {
+            format = ES3.Format.JSON
+        };
+
+        try
+        {
+            if (ES3.KeyExists("LastSavedAt", settings))
+                return DateTime.FromBinary(ES3.Load<long>("LastSavedAt", settings));
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"Could not read the save timestamp for {saveFile}. Using the file timestamp instead. {exception.Message}", this);
+        }
+
+        return ES3.GetTimestamp(slotManager.slotDirectory + saveFile).ToLocalTime();
     }
 
     public void Save()

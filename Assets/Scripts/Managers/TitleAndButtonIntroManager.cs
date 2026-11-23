@@ -49,6 +49,7 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
     private bool isShowingCredits;
     private bool isAnimating;
     private Coroutine characterSelectionTitleRoutine;
+    private Coroutine discordFadeRoutine;
 
 
     [SerializeField]
@@ -160,8 +161,7 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
     {
         isAnimating = true;
         isShowingCredits = true;
-        if (discordCanvasGroup != null)
-            StartCoroutine(FadeDiscord(0f));
+        SetDiscordVisible(false);
 
 
         creditsCanvasGroup.gameObject.SetActive(true);
@@ -272,9 +272,19 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
 
 
         isShowingCredits = false;
-        if (discordCanvasGroup != null)
-            StartCoroutine(FadeDiscord(1f));
+        SetDiscordVisible(true);
         isAnimating = false;
+    }
+
+    public void SetDiscordVisible(bool isVisible)
+    {
+        if (discordCanvasGroup == null)
+            return;
+
+        if (discordFadeRoutine != null)
+            StopCoroutine(discordFadeRoutine);
+
+        discordFadeRoutine = StartCoroutine(FadeDiscord(isVisible ? 1f : 0f));
     }
 
 
@@ -321,8 +331,7 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
             yield return null;
         }
 
-        if (discordCanvasGroup != null)
-            StartCoroutine(FadeDiscord(1f));
+        SetDiscordVisible(true);
     }
 
 
@@ -370,6 +379,7 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
         }
 
         discordCanvasGroup.alpha = targetAlpha;
+        discordFadeRoutine = null;
     }
 
 

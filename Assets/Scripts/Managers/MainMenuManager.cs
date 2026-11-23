@@ -92,6 +92,7 @@ public class MainMenuManager : MonoBehaviour
         }
 
         ChangeButtonsVisibility(false);
+        _titleAndButtonsIntro?.SetDiscordVisible(false);
         _characterPanel.gameObject.SetActive(true);
         StartPanelTransition(_characterPanelVisiblePosition);
         _titleAndButtonsIntro?.SetCharacterSelectionTitle(true);
@@ -112,6 +113,7 @@ public class MainMenuManager : MonoBehaviour
             {
                 _characterPanel.gameObject.SetActive(false);
                 ChangeButtonsVisibility(true);
+                _titleAndButtonsIntro?.SetDiscordVisible(true);
             });
         _titleAndButtonsIntro?.SetCharacterSelectionTitle(false);
     }
@@ -130,7 +132,7 @@ public class MainMenuManager : MonoBehaviour
         if (SaveLoadManager.Instance == null ||
             !SaveLoadManager.Instance.CreateNewSaveForNewGame(_selectedHero.Outfit, DEMO_START_SCENE))
         {
-            const string message = "Save limit reached. Delete a save before starting a new game.";
+            const string message = "A new save could not be created.";
             if (_characterDescription != null)
             {
                 if (LocalizationManager.Instance != null)
@@ -472,6 +474,7 @@ public class MainMenuManager : MonoBehaviour
         if (_loadPanel != null)
         {
             _loadPanel.SetActive(isActive);
+            _titleAndButtonsIntro?.SetDiscordVisible(!isActive);
         }
     }    
     
@@ -485,6 +488,7 @@ public class MainMenuManager : MonoBehaviour
         if (_optionsPanel != null)
         {
             _optionsPanel.SetActive(isActive);
+            _titleAndButtonsIntro?.SetDiscordVisible(!isActive);
         }
     }    
     
