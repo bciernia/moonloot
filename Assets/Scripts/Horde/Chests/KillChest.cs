@@ -61,7 +61,7 @@ namespace Horde
         
         public string GetProgressText()
         {
-            return $"Kills {_currentKills}/{requiredKills}";
+            return string.Format(Localize("Kills {0}/{1}"), _currentKills, requiredKills);
         }
         
         public void ShowProgress(bool value)
@@ -89,12 +89,12 @@ namespace Horde
 
             if (_currentKills >= requiredKills)
             {
-                progressText.text = "Ready to open";
+                progressText.text = Localize("Ready to open");
             }
             else
             {
                 progressText.text =
-                    $"Kill {_currentKills}/{requiredKills}";
+                    string.Format(Localize("Kill {0}/{1}"), _currentKills, requiredKills);
             }
         }
         
@@ -116,6 +116,11 @@ namespace Horde
 
                 Debug.Log("Kill challenge completed!");
             }
+        }
+
+        private static string Localize(string source)
+        {
+            return LocalizationManager.Instance?.Translate(source) ?? source;
         }
     }
 }

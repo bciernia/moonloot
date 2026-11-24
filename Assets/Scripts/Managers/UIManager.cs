@@ -216,6 +216,8 @@ public class UIManager : MonoBehaviour
     
     private void Start()
     {
+        SetNightSummaryVisible(false);
+
         if (_mapPanel != null)
             _mapPanel.SetActive(false);
 
@@ -233,7 +235,6 @@ public class UIManager : MonoBehaviour
         HordeManager.OnHordeFinished += ShowSummaryPanel;
         HordeManager.OnExitSpawned += OnPortalSpawned;
         HordeManager.OnExitRemoved += OnPortalRemoved;
-        SceneManager.sceneLoaded += OnSceneLoaded;
         HordeManager.OnEndlessStarted += ShowEndlessUI;
 
         
@@ -279,7 +280,8 @@ public class UIManager : MonoBehaviour
 
     private void ShowEndlessUI()
     {
-        _waveNumberTMP.text = "ENDLESS";
+        SetWaveModeUI(true);
+        _waveNumberTMP.text = LocalizationManager.Instance?.Translate("ENDLESS") ?? "ENDLESS";
         _nextWaveTMP.text = "";
     }
 
@@ -316,6 +318,7 @@ public class UIManager : MonoBehaviour
 
     private void OnEnable()
     {
+        SceneManager.sceneLoaded += OnSceneLoaded;
 #pragma warning disable UDR0004
         GameManager.OnGameModeChanged += OnGameModeChanged;
 #pragma warning restore UDR0004
@@ -337,10 +340,12 @@ public class UIManager : MonoBehaviour
 
     private void OnSceneLoaded(Scene arg0, LoadSceneMode arg1)
     {
+        SetNightSummaryVisible(false);
         ResetObjectiveFlash();
         CloseFullMap();
         RefreshMinimapVisibility();
         RefreshHordeInfoVisibility();
+        SetWaveModeUI(HordeManager.Instance != null && HordeManager.Instance.IsEndlessStarted);
         
         if (GameManager.Instance.CurrentMode == GameMode.MainMenu)
         {
@@ -393,9 +398,41 @@ public class UIManager : MonoBehaviour
 
     private void HidePersistentGameplayUI()
     {
-        _hordeInfoContainer.SetActive(false);
-        _nightSummaryPanel.SetActive(false);
-        _startNightPanel.SetActive(false);
+        if (_hordeInfoContainer != null)
+            _hordeInfoContainer.SetActive(false);
+
+        SetNightSummaryVisible(false);
+
+        if (_startNightPanel != null)
+            _startNightPanel.SetActive(false);
+    }
+
+    private void SetNightSummaryVisible(bool visible)
+    {
+        if (_nightSummaryPanel == null)
+            return;
+
+        // Existing prefabs reference the inner Panel. Its parent is the
+        // full-screen background, which must be hidden with the content.
+        var content = _nightSummaryPanel.transform;
+        var root = content;
+        if (content.parent != null && content.parent.name == "SummaryNightPanel")
+            root = content.parent;
+        else if (content.name == "SummaryNightPanel")
+            content = content.Find("Panel");
+
+        if (visible)
+        {
+            if (content != null)
+                content.gameObject.SetActive(true);
+            root.gameObject.SetActive(true);
+        }
+        else
+        {
+            root.gameObject.SetActive(false);
+            if (content != null && content != root)
+                content.gameObject.SetActive(false);
+        }
     }
     
     private void HandleLevelUp(int obj)
@@ -960,7 +997,7 @@ public class UIManager : MonoBehaviour
 
     private void ShowSummaryPanel(int night)
     {
-        _nightSummaryPanel.SetActive(true);
+        SetNightSummaryVisible(true);
         if (NpcRescuedCount() > 0) ApplyNpcBonuses();
         PauseManager.Instance.RequestPause();
         _exitSummaryBtn.SetActive(false);
@@ -979,14 +1016,13 @@ public class UIManager : MonoBehaviour
 
         _portalSpawned = false;
 
-        _nightSummaryPanel.SetActive(false);
+        SetNightSummaryVisible(false);
 
         PauseManager.Instance.ReleasePause();
 
         // _dayNightContainer.SetActive(true);
         _hordeInfoContainer.SetActive(false);
-        _waveInfoContainer.SetActive(true);
-        _endlessWaveInfoContainer.SetActive(false);
+        SetWaveModeUI(false);
         HordeManager.Instance.ReturnToPreviousScene();
     }
 
@@ -1100,18 +1136,17 @@ public class UIManager : MonoBehaviour
     
     private void SetupHordeInfoUI()
     {
-        _waveInfoContainer.SetActive(true);
-        _endlessWaveInfoContainer.SetActive(false);
+        SetWaveModeUI(false);
         
-        _waveNumberTMP.text = "Wave: 1";
-        _nextWaveTMP.text = "Next wave in: 90";
+        _waveNumberTMP.text = (LocalizationManager.Instance?.Translate("Wave:") ?? "Wave:") + " 1";
+        _nextWaveTMP.text = Mathf.CeilToInt(HordeManager.Instance.GetTimeToNextWave()).ToString();
 
         var moon = HordeManager.Instance.CurrentMoon;
 
         if (moon != null)
         {
             _objectiveTMP.text =
-                $"{moon.ObjectiveText}: {HordeManager.Instance.CurrentObjectiveProgress}/{HordeManager.Instance.CurrentObjectiveTarget}";
+                $"{LocalizationManager.Instance?.Translate(moon.ObjectiveText) ?? moon.ObjectiveText}: {HordeManager.Instance.CurrentObjectiveProgress}/{HordeManager.Instance.CurrentObjectiveTarget}";
         }
 
         _isTimerActive = false;
@@ -1203,22 +1238,29 @@ public class UIManager : MonoBehaviour
         SetupHordeInfoUI();
     }
     
+    private void SetWaveModeUI(bool endless)
+    {
+        if (_waveInfoContainer != null && _waveInfoContainer.activeSelf == endless)
+            _waveInfoContainer.SetActive(!endless);
+
+        if (_endlessWaveInfoContainer != null && _endlessWaveInfoContainer.activeSelf != endless)
+            _endlessWaveInfoContainer.SetActive(endless);
+    }
+
     private void UpdateHordeUI()
     {
         if (!_hordeInfoContainer.activeSelf)
             return;
 
+        var endless = HordeManager.Instance.IsEndlessStarted;
+        SetWaveModeUI(endless);
+
         if (_waveNumberTMP != null)
         {
-            if (HordeManager.Instance.IsEndlessStarted)
-            {
-                _waveInfoContainer.SetActive(false);
-                _endlessWaveInfoContainer.SetActive(true);
-            }
-            else
+            if (!endless)
             {
                 _waveNumberTMP.text =
-                    $"Wave: {HordeManager.Instance.GetCurrentWave()}";
+                    $"{LocalizationManager.Instance?.Translate("Wave:") ?? "Wave:"} {HordeManager.Instance.GetCurrentWave()}";
             }
         }
 
@@ -1241,7 +1283,7 @@ public class UIManager : MonoBehaviour
         if (_enemyTMP != null)
         {
             var alive = HordeManager.Instance.GetRemainEnemies();
-            _enemyTMP.text = $"Enemies: {alive}";
+            _enemyTMP.text = $"{LocalizationManager.Instance?.Translate("Enemies:") ?? "Enemies:"} {alive}";
         }
         
         var moon = HordeManager.Instance.CurrentMoon;
@@ -1249,7 +1291,7 @@ public class UIManager : MonoBehaviour
         if (moon != null)
         {
             _objectiveTMP.text =
-                $"{moon.ObjectiveText}: {HordeManager.Instance.CurrentObjectiveProgress}/{HordeManager.Instance.CurrentObjectiveTarget}";
+                $"{LocalizationManager.Instance?.Translate(moon.ObjectiveText) ?? moon.ObjectiveText}: {HordeManager.Instance.CurrentObjectiveProgress}/{HordeManager.Instance.CurrentObjectiveTarget}";
         }
 
         if (_isTimerActive && _timerTMP != null)
@@ -1266,36 +1308,6 @@ public class UIManager : MonoBehaviour
         }
     }
     
-    private IEnumerator ShowNormalNightSummary()
-    {
-        var stats = CombatStatsManager.Instance;
-
-        CreateSummaryText("Noc przetrwana!", _bonusesSummaryPanel.transform);
-
-        yield return new WaitForSecondsRealtime(.75f);
-
-        CreateSummaryText($"Zadane obrażenia: {stats.DamageDealt:0}", _levelSummaryPanel.transform);
-        yield return new WaitForSecondsRealtime(.75f);
-
-        CreateSummaryText($"Zebrane złoto: {stats.GoldEarned}", _levelSummaryPanel.transform);
-        yield return new WaitForSecondsRealtime(.75f);
-
-        CreateSummaryText($"Pokonani zwykli przeciwnicy: {stats.NormalEnemiesKilled}", _levelSummaryPanel.transform);
-        yield return new WaitForSecondsRealtime(.75f);
-
-        CreateSummaryText($"Pokonani elitarni przeciwnicy: {stats.EliteEnemiesKilled}", _levelSummaryPanel.transform);
-        yield return new WaitForSecondsRealtime(.75f);
-
-        CreateSummaryText($"Pokonani bossowie: {stats.BossEnemiesKilled}", _levelSummaryPanel.transform);
-        yield return new WaitForSecondsRealtime(.75f);
-
-        CreateSummaryText($"Przebyty dystans: {Mathf.RoundToInt(stats.DistanceTraveled)}m", _levelSummaryPanel.transform);
-
-        yield return new WaitForSecondsRealtime(.75f);
-
-        _exitSummaryBtn.SetActive(true);
-    }
-    
     private IEnumerator ShowSummary()
     {
         foreach (Transform child in _bonusesSummaryPanel.transform)
@@ -1309,44 +1321,41 @@ public class UIManager : MonoBehaviour
         
         if (_selectedNPC == null)
         {
-            yield return ShowNormalNightSummary();
-            yield break;
+            CreateSummaryText("Noc przetrwana!", _bonusesSummaryPanel.transform);
         }
-        
-        var stats = CombatStatsManager.Instance;
-
-        switch (_selectedNPC.Data)
+        else
         {
-            case NPCStat statNpc:
-                yield return ShowNpcStatSummary(statNpc);
-                break;
-            
-            case NPCMerchant merchantNpc:
-                ShowNpcMerchantSummary(merchantNpc);
-                break;
-            
-            case NPCHero heroNpc:
-                ShowNpcHeroSummary(heroNpc);
-                break;
-            
-            default:
-                Debug.LogWarning("Unknown NPC type");
-                break;
+            switch (_selectedNPC.Data)
+            {
+                case NPCStat statNpc:
+                    yield return ShowNpcStatSummary(statNpc);
+                    break;
+                case NPCMerchant merchantNpc:
+                    ShowNpcMerchantSummary(merchantNpc);
+                    break;
+                case NPCHero heroNpc:
+                    ShowNpcHeroSummary(heroNpc);
+                    break;
+                default:
+                    Debug.LogWarning("Unknown NPC type");
+                    break;
+            }
         }
-            
-        CreateSummaryText($"Zadane obrażenia: {stats.DamageDealt:0}", _levelSummaryPanel.transform);
-        yield return new WaitForSecondsRealtime(.75f);
-        CreateSummaryText($"Zebrane złoto: {stats.GoldEarned}", _levelSummaryPanel.transform);
-        yield return new WaitForSecondsRealtime(.75f);
-        CreateSummaryText($"Pokonani zwykli przeciwnicy: {stats.NormalEnemiesKilled}", _levelSummaryPanel.transform);
-        yield return new WaitForSecondsRealtime(.75f);
-        CreateSummaryText($"Pokonani elitarni przeciwnicy: {stats.EliteEnemiesKilled}", _levelSummaryPanel.transform);
-        yield return new WaitForSecondsRealtime(.75f);
-        CreateSummaryText($"Pokonani bossowie: {stats.BossEnemiesKilled}", _levelSummaryPanel.transform);
-        yield return new WaitForSecondsRealtime(.75f);
-        CreateSummaryText($"Przebyty dystans: {Mathf.RoundToInt(stats.DistanceTraveled)}m", _levelSummaryPanel.transform);
-        yield return new WaitForSecondsRealtime(.75f);
-        
+
+        var stats = CombatStatsManager.Instance;
+        var delay = new WaitForSecondsRealtime(0.16f);
+        CreateSummaryStat("Zadane obrażenia", stats.DamageDealt.ToString("0"));
+        yield return delay;
+        CreateSummaryStat("Zebrane złoto", stats.GoldEarned.ToString());
+        yield return delay;
+        CreateSummaryStat("Pokonani zwykli przeciwnicy", stats.NormalEnemiesKilled.ToString());
+        yield return delay;
+        CreateSummaryStat("Pokonani elitarni przeciwnicy", stats.EliteEnemiesKilled.ToString());
+        yield return delay;
+        CreateSummaryStat("Pokonani bossowie", stats.BossEnemiesKilled.ToString());
+        yield return delay;
+        CreateSummaryStat("Przebyty dystans", $"{Mathf.RoundToInt(stats.DistanceTraveled)} m");
+
         _exitSummaryBtn.SetActive(true);
     }
 
@@ -1372,9 +1381,9 @@ public class UIManager : MonoBehaviour
         }
         else
         {
+            CreateSummaryText("Uratowano nowego wieśniaka!", _bonusesSummaryPanel.transform);
             foreach (var bonus in _selectedNPC.UpgradeLevels[0].Bonuses)
             {
-                CreateSummaryText("Uratowano nowego wieśniaka!", _bonusesSummaryPanel.transform);
                 var text = FormatBonus(bonus);
                 CreateSummaryText(text, _bonusesSummaryPanel.transform, bonus.Type);
                 yield return new WaitForSecondsRealtime(.75f);
@@ -1813,7 +1822,32 @@ public class UIManager : MonoBehaviour
         };
     }
     
-    private void CreateSummaryText(string text, Transform parent, BonusType? bonusType = null)
+    private void CreateSummaryStat(string label, string value)
+    {
+        var row = CreateSummaryText(label, _levelSummaryPanel.transform);
+        if (row == null)
+            return;
+
+        // Reserve the trailing edge so translated labels can wrap before the value.
+        row.margin = new Vector4(0f, 0f, 104f, 0f);
+        var number = Instantiate(_summaryInfoObject, row.transform).GetComponent<TextMeshProUGUI>();
+        var rect = number.rectTransform;
+        rect.anchorMin = new Vector2(1f, 0f);
+        rect.anchorMax = Vector2.one;
+        rect.pivot = new Vector2(1f, 0.5f);
+        rect.anchoredPosition = Vector2.zero;
+        rect.sizeDelta = new Vector2(96f, 0f);
+        number.text = value;
+        number.alignment = TextAlignmentOptions.MidlineRight;
+        number.enableAutoSizing = true;
+        number.fontSizeMin = 17f;
+        number.fontSizeMax = 29f;
+        number.fontStyle = FontStyles.Bold;
+        number.color = new Color32(255, 226, 160, 255);
+        number.raycastTarget = false;
+    }
+
+    private TextMeshProUGUI CreateSummaryText(string text, Transform parent, BonusType? bonusType = null)
     {
         var obj = Instantiate(_summaryInfoObject, parent);
         var tmp = obj.GetComponent<TextMeshProUGUI>();
@@ -1821,7 +1855,7 @@ public class UIManager : MonoBehaviour
         if (tmp == null)
         {
             Debug.LogWarning("Summary prefab is missing TextMeshProUGUI.");
-            return;
+            return null;
         }
 
         if (LocalizationManager.Instance != null)
@@ -1829,18 +1863,18 @@ public class UIManager : MonoBehaviour
         else
             tmp.text = text;
 
-        tmp.fontSize = isHeading ? 30f : 23f;
+        tmp.raycastTarget = false;
         tmp.fontStyle = isHeading ? FontStyles.Bold : FontStyles.Normal;
         tmp.alignment = TextAlignmentOptions.MidlineLeft;
         tmp.enableAutoSizing = true;
-        tmp.fontSizeMin = isHeading ? 20f : 16f;
-        tmp.fontSizeMax = isHeading ? 30f : 23f;
+        tmp.fontSizeMin = isHeading ? 20f : 17f;
+        tmp.fontSizeMax = isHeading ? 34f : 28f;
 
         var layout = obj.GetComponent<LayoutElement>();
         if (layout == null)
             layout = obj.AddComponent<LayoutElement>();
-        layout.minHeight = isHeading ? 44f : 34f;
-        layout.preferredHeight = isHeading ? 48f : 38f;
+        layout.minHeight = isHeading ? 36f : 28f;
+        layout.preferredHeight = isHeading ? 58f : 49f;
         layout.flexibleWidth = 1f;
 
         tmp.color = bonusType switch
@@ -1849,8 +1883,9 @@ public class UIManager : MonoBehaviour
             BonusType.Damage => new Color(1f, 0.5f, 0.38f),
             BonusType.MoveSpeed => new Color(0.4f, 0.85f, 1f),
             _ when isHeading => new Color(1f, 0.78f, 0.35f),
-            _ => Color.white
+            _ => new Color32(252, 242, 219, 255)
         };
+        return tmp;
     }
 
     private void LocalizeSummaryControls()

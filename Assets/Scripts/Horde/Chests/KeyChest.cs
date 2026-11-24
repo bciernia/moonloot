@@ -65,8 +65,8 @@ public class KeyChest : MonoBehaviour, IChestUnlockCondition
     public string GetProgressText()
     {
         return HasUserKey()
-            ? "Ready to open"
-            : "Need key";
+            ? Localize("Ready to open")
+            : Localize("Need key");
     }
 
     public void ShowProgress(bool value)
@@ -90,8 +90,8 @@ public class KeyChest : MonoBehaviour, IChestUnlockCondition
         {
             progressText.text =
                 HasUserKey()
-                    ? "Ready to open"
-                    : "Need key";
+                    ? Localize("Ready to open")
+                    : Localize("Need key");
         }
 
         if (keyImage != null)
@@ -100,5 +100,10 @@ public class KeyChest : MonoBehaviour, IChestUnlockCondition
 
             keyImage.sprite = requiredKey.item.Image;
         }
+    }
+
+    private static string Localize(string source)
+    {
+        return LocalizationManager.Instance?.Translate(source) ?? source;
     }
 }

@@ -78,7 +78,7 @@ public class QuestTableManager : Singleton<QuestTableManager>
     private string PrepareRewardForQuest(List<QuestSO.Reward> rewards)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("Reward: ");
+        sb.AppendLine(LocalizationManager.Instance?.Translate("Reward:") ?? "Reward:");
         foreach (var reward in rewards)
         {
             if (reward == null || reward.item.item == null)

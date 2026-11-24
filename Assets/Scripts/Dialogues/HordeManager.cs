@@ -115,6 +115,8 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
     private int _spawnedObelisks;
     private NightStartType _nightStartType;
     private Coroutine _waveSpawnRoutine;
+    private Coroutine _endlessRoutine;
+    private Coroutine _sceneSpawnRoutine;
     
     public NightLocationSO CurrentNightLocation { get; private set; }
     
@@ -256,7 +258,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
         _currentWave = 1;
         _endlessStarted = false;
 
-        while (_currentWave <= wavesCount)
+        while (_isNightRunning && _currentWave <= wavesCount)
         {
             if (_currentWave < wavesCount)
             {
@@ -265,7 +267,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
                 _waveSpawnRoutine =
                     StartCoroutine(SpawnWave(spawners, data));
                 
-                yield return StartCoroutine(WaveTimer());
+                yield return WaveTimer();
 
                 if (_waveSpawnRoutine != null)
                 {
@@ -278,9 +280,9 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
                 continue;
             }
 
-            yield return StartCoroutine(SpawnBossWave(spawners, data));
+            yield return SpawnBossWave(spawners, data);
 
-            yield return StartCoroutine(BossToEndlessTimer(spawners));
+            yield return BossToEndlessTimer(spawners);
 
             yield break;
         }
@@ -316,16 +318,14 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
             $"Boss spawned. Endless mode starts in {_bossToEndlessTimer} seconds."
         );
 
-        _endlessStarted = true;
-        
-        while (_bossToEndlessTimer > 0f && !_endlessStarted)
+        while (_isNightRunning && _bossToEndlessTimer > 0f && !_endlessStarted)
         {
             _bossToEndlessTimer -= Time.deltaTime;
 
             yield return null;
         }
 
-        if (_endlessStarted)
+        if (!_isNightRunning || _endlessStarted)
             yield break;
 
         _bossToEndlessTimer = 0f;
@@ -480,7 +480,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
     
     private void StartEndlessMode(EnemySpawner[] spawners)
     {
-        if (_endlessStarted)
+        if (!_isNightRunning || _endlessStarted)
             return;
 
         _endlessStarted = true;
@@ -493,7 +493,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
         _endlessStage = 0;
         _endlessTime = 0f;
 
-        StartCoroutine(EndlessRoutine(spawners));
+        _endlessRoutine = StartCoroutine(EndlessRoutine(spawners));
     }
     
     private IEnumerator WaveTimer()
@@ -732,7 +732,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
             true
         );
 
-        StartCoroutine(WaitForSceneAndSpawn());
+        _sceneSpawnRoutine = StartCoroutine(WaitForSceneAndSpawn());
         SoundManager.Instance.PlayCombatMusic();
     }
     
@@ -761,7 +761,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
             true
         );
 
-        StartCoroutine(WaitForBossScene());
+        _sceneSpawnRoutine = StartCoroutine(WaitForBossScene());
     
         SoundManager.Instance.PlayCombatMusic();
     }
@@ -901,7 +901,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
         StopNight();
 
         Debug.Log("Starting the START_MAP tutorial run. The horde/night counter will not advance.");
-        StartCoroutine(WaitForSceneAndSpawn());
+        _sceneSpawnRoutine = StartCoroutine(WaitForSceneAndSpawn());
         SoundManager.Instance?.PlayCombatMusic();
     }
 
@@ -1237,9 +1237,8 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
     {
         _aliveEnemies = 0;
 
-        yield return StartCoroutine(
-            HordeWaveRoutine(spawners, data)
-        );
+        // Keep the wave timers in this coroutine so StopNight cancels them too.
+        yield return HordeWaveRoutine(spawners, data);
 
         Debug.Log("Night Exploration Stopped");
     }
@@ -1292,6 +1291,12 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
     {
         _isNightRunning = false;
 
+        if (_sceneSpawnRoutine != null)
+        {
+            StopCoroutine(_sceneSpawnRoutine);
+            _sceneSpawnRoutine = null;
+        }
+
         if (_nightRoutine != null)
         {
             StopCoroutine(_nightRoutine);
@@ -1303,6 +1308,19 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
             StopCoroutine(_waveSpawnRoutine);
             _waveSpawnRoutine = null;
         }
+
+        if (_endlessRoutine != null)
+        {
+            StopCoroutine(_endlessRoutine);
+            _endlessRoutine = null;
+        }
+
+        _currentWave = 1;
+        _timeToNextWave = 0f;
+        _endlessStarted = false;
+        _endlessStage = 0;
+        _endlessTime = 0f;
+        _bossToEndlessTimer = 0f;
     }
     
     private void IncreaseEnemiesSpeed()
@@ -2190,6 +2208,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
 
     public async void ReturnToPreviousScene()
     {
+        StopNight();
         SoundManager.Instance.StopCombatMusic();
 
         NPCInfoManager.Instance.HideNpcInfo();

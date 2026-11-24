@@ -106,8 +106,8 @@ public class LockpickChest : MonoBehaviour, IChestUnlockCondition
         {
             text.text =
                 IsOpened
-                    ? "Ready to open"
-                    : "Crack the lock";
+                    ? Localize("Ready to open")
+                    : Localize("Crack the lock");
         }
     }
 
@@ -127,7 +127,12 @@ public class LockpickChest : MonoBehaviour, IChestUnlockCondition
     public string GetProgressText()
     {
         return IsOpened
-            ? "Ready to open"
-            : "Crack the lock";
+            ? Localize("Ready to open")
+            : Localize("Crack the lock");
+    }
+
+    private static string Localize(string source)
+    {
+        return LocalizationManager.Instance?.Translate(source) ?? source;
     }
 }

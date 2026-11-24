@@ -270,8 +270,8 @@ public class InventoryController : Singleton<InventoryController>, ISaveable
         var destroyableItem = inventoryItem.item as IDestroyableItem;
         if (destroyableItem != null)
         {
-            inventoryUI.AddAction("Drop one", () => DropItem(itemIndex, 1));
-            inventoryUI.AddAction("Drop all", () => DropItem(itemIndex, inventoryItem.quantity));
+            inventoryUI.AddAction(LocalizationManager.Instance?.Translate("Drop one") ?? "Drop one", () => DropItem(itemIndex, 1));
+            inventoryUI.AddAction(LocalizationManager.Instance?.Translate("Drop all") ?? "Drop all", () => DropItem(itemIndex, inventoryItem.quantity));
         }
     }
     

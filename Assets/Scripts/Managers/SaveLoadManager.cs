@@ -42,9 +42,9 @@ public class SaveLoadManager : Singleton<SaveLoadManager>
         {
             var saveFiles = ES3.GetFiles(slotManager.slotDirectory)
                 .Where(file => file.EndsWith(slotManager.slotExtension, StringComparison.OrdinalIgnoreCase))
-                .ToArray();
+                .ToList();
 
-            if (saveFiles.Length >= MaxSaveSlots)
+            while (saveFiles.Count >= MaxSaveSlots)
             {
                 var oldestSave = saveFiles
                     .OrderBy(GetLastSavedAt)
@@ -54,6 +54,7 @@ public class SaveLoadManager : Singleton<SaveLoadManager>
                 ES3.DeleteFile(oldestSavePath, new ES3Settings(ES3.Location.Cache));
                 ES3.DeleteFile(oldestSavePath, new ES3Settings(ES3.Location.File));
                 Debug.Log($"Deleted the oldest save slot to make room for a new game: {oldestSavePath}", this);
+                saveFiles.Remove(oldestSave);
             }
         }
 

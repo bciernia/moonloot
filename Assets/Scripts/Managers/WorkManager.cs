@@ -67,7 +67,7 @@ public class WorkManager : Singleton<WorkManager>
         if (!CanUpgrade())
         {
             FloatingTextManager.Instance.ShowWarningText(
-                "No upgrades remaining!",
+                LocalizationManager.Instance?.Translate("No upgrades remaining!") ?? "No upgrades remaining!",
                 Player.Instance.transform
             );
 
@@ -95,7 +95,7 @@ public class WorkManager : Singleton<WorkManager>
         if (!InventoryController.Instance.ChangeGoldAmount(-cost))
         {
             FloatingTextManager.Instance.ShowWarningText(
-                "Not enough gold!",
+                LocalizationManager.Instance?.Translate("Not enough gold!") ?? "Not enough gold!",
                 Player.Instance.transform
             );
 
