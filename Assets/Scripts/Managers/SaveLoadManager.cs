@@ -200,6 +200,9 @@ public class SaveLoadManager : Singleton<SaveLoadManager>
 
         if (Player.Instance != null && Player.Instance.PlayerAttack != null)
             Player.Instance.PlayerAttack.RecalculateDamage();
+
+        if (sceneName == "Base_Demo")
+            StartMapTutorialBootstrap.ShowVillageArrivalIfNeeded();
     }
 
     private static int GetLoadPriority(ISaveable saveable)

@@ -233,11 +233,15 @@ public class LoadingSceneManager : Singleton<LoadingSceneManager>
         }
     }
 
-    public async void ReturnFromTutorialToVillage()
+    public async void ReturnFromTutorialToVillage(bool showArrivalIntro = false)
     {
+        if (showArrivalIntro)
+            StartMapTutorialBootstrap.MarkVillageArrivalPending();
         _skipWorkerProcessingOnNextTownArrival = true;
         await LoadScene("Base_Demo", true);
         SaveLoadManager.Instance?.Save();
+        if (showArrivalIntro)
+            StartMapTutorialBootstrap.ShowVillageArrivalIfNeeded();
     }
 
     private void ExecuteFunctionsForMainTownScene()

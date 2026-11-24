@@ -11,6 +11,7 @@ public class WorkManager : Singleton<WorkManager>
 {
     private float _timer;
     private WorkerPoint[] _points;
+    private readonly Dictionary<VillageNpcRuntime, WorkerPoint> _workerPoints = new();
 
     [SerializeField] private ItemParameterSO damageBonusParameter;
 
@@ -263,9 +264,12 @@ public class WorkManager : Singleton<WorkManager>
     }
     
     public WorkerPoint GetSpawnPointForWorker(
-        WorkerJob job)
+        WorkerJob job, VillageNpcRuntime npc = null)
     {
         EnsurePoints();
+
+        if (npc != null && _workerPoints.TryGetValue(npc, out var currentPoint) && currentPoint != null)
+            return currentPoint;
 
         var point = _points.FirstOrDefault(
             p => p.JobType == job &&
@@ -274,6 +278,8 @@ public class WorkManager : Singleton<WorkManager>
         if (point != null)
         {
             point.IsOccupied = true;
+            if (npc != null)
+                _workerPoints[npc] = point;
         }
 
         return point;
@@ -287,6 +293,17 @@ public class WorkManager : Singleton<WorkManager>
 
         if (!npc.IsWorker)
             return false;
+
+        // A worker waiting to spawn should not reserve a point twice.
+        if (FindNpc(npc) == null)
+        {
+            if (newJob == WorkerJob.None)
+            {
+                npc.CurrentJob = newJob;
+                return true;
+            }
+            return false;
+        }
 
         ReleaseCurrentPoint(npc);
 
@@ -306,6 +323,7 @@ public class WorkManager : Singleton<WorkManager>
             return false;
 
         freePoint.IsOccupied = true;
+        _workerPoints[npc] = freePoint;
 
         MoveNpcToPoint(npc, freePoint);
 
@@ -316,6 +334,7 @@ public class WorkManager : Singleton<WorkManager>
     
     private void HideNpc(VillageNpcRuntime npc)
     {
+        ReleaseCurrentPoint(npc);
         var npcGO = FindNpc(npc);
 
         if (npcGO == null)
@@ -368,6 +387,7 @@ public class WorkManager : Singleton<WorkManager>
         }
 
         freePoint.IsOccupied = true;
+        _workerPoints[npc] = freePoint;
 
         MoveNpcToPoint(npc, freePoint);
     }
@@ -385,8 +405,16 @@ public class WorkManager : Singleton<WorkManager>
         return null;
     }
 
-    private void ReleaseCurrentPoint(VillageNpcRuntime npc)
+    public void ReleaseCurrentPoint(VillageNpcRuntime npc)
     {
+        if (_workerPoints.TryGetValue(npc, out var reservedPoint))
+        {
+            if (reservedPoint != null)
+                reservedPoint.IsOccupied = false;
+            _workerPoints.Remove(npc);
+            return;
+        }
+
         var npcGO = FindNpc(npc);
 
         if (npcGO == null) return;
@@ -410,15 +438,12 @@ public class WorkManager : Singleton<WorkManager>
     
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        _points = null;
+        _workerPoints.Clear();
+
         if (!LoadingSceneManager.Instance.IsSceneBase())
             return;
 
-        StartCoroutine(RefreshNextFrame());
-    }
-
-    private IEnumerator RefreshNextFrame()
-    {
-        yield return null;
         RefreshPoints();
     }
     

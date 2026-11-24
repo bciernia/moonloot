@@ -17,6 +17,8 @@ public sealed class StartMapTutorialBootstrap : MonoBehaviour
     private const string TutorialSceneName = "START_MAP";
     private const string TutorialTitle = "Wiedza Aulli";
     private const string TutorialId = "start_map_aulla_crystals";
+    private const string VillageIntroSeenKey = "village_intro_seen";
+    private const string VillageIntroPendingKey = "village_intro_pending";
     private static readonly string[][] IntroStoryPages =
     {
         new[]
@@ -41,6 +43,32 @@ public sealed class StartMapTutorialBootstrap : MonoBehaviour
         }
     };
 
+    private static readonly string[][] VillageStoryPages =
+    {
+        new[]
+        {
+            "<size=125%><b><color=#E8B85A>SCHRONIENIE W POTRZEBIE</color></b></size>\n\nDotarłeś do wioski, lecz pośród zniszczonych budynków i opuszczonych pomieszczeń trudno dostrzec dawną świetność. Mieszkańcy potrzebują pomocy, aby odbudować swój dom.",
+            "<size=125%><b><color=#E8B85A>A SHELTER IN NEED</color></b></size>\n\nYou have reached the village, but ruined buildings and empty rooms reveal how much it has suffered. Its people need help rebuilding their home.",
+            "<size=125%><b><color=#E8B85A>UN REFUGE EN DÉTRESSE</color></b></size>\n\nTu as atteint le village, mais ses bâtiments en ruine et ses salles vides témoignent de ses épreuves. Ses habitants ont besoin d'aide pour reconstruire leur foyer.",
+            "<size=125%><b><color=#E8B85A>UN REFUGIO NECESITADO</color></b></size>\n\nHas llegado a la aldea, pero sus edificios en ruinas y habitaciones vacías muestran cuánto ha sufrido. Sus habitantes necesitan ayuda para reconstruir su hogar.",
+            "<size=125%><b><color=#E8B85A>UN RIFUGIO IN DIFFICOLTÀ</color></b></size>\n\nHai raggiunto il villaggio, ma gli edifici in rovina e le stanze vuote raccontano le sue sofferenze. Gli abitanti hanno bisogno di aiuto per ricostruire la loro casa.",
+            "<size=125%><b><color=#E8B85A>EIN ZUFLUCHTSORT IN NOT</color></b></size>\n\nDu hast das Dorf erreicht, doch die verfallenen Gebäude und leeren Räume zeugen von schweren Zeiten. Die Bewohner brauchen Hilfe beim Wiederaufbau ihrer Heimat.",
+            "<size=125%><b><color=#E8B85A>ПРИБЕЖИЩЕ В БЕДЕ</color></b></size>\n\nТы добрался до деревни, но разрушенные здания и пустые комнаты напоминают о пережитых бедах. Жителям нужна помощь, чтобы восстановить свой дом.",
+            "<size=125%><b><color=#E8B85A>UM REFÚGIO EM NECESSIDADE</color></b></size>\n\nVocê chegou à vila, mas os prédios em ruínas e os cômodos vazios mostram o quanto ela sofreu. Seus moradores precisam de ajuda para reconstruir seu lar."
+        },
+        new[]
+        {
+            "Udaj się do świątyni i przejdź przez portal, by stawić czoła nocy i zdobywać kryształy. Wzmocnij osadę, przygotuj się do walki, a gdy nadejdzie czas — pokonaj Udrosa w jego domenie.",
+            "Go to the chapel and enter the portal to face the night and gather crystals. Strengthen the settlement, prepare for battle, and when the time comes, defeat Udros in his domain.",
+            "Rends-toi au sanctuaire et traverse le portail pour affronter la nuit et obtenir des cristaux. Renforce la colonie, prépare-toi au combat et, le moment venu, vaincs Udros dans son domaine.",
+            "Ve al santuario y cruza el portal para afrontar la noche y conseguir cristales. Fortalece el asentamiento, prepárate para la batalla y, cuando llegue el momento, derrota a Udros en su dominio.",
+            "Vai al santuario e attraversa il portale per affrontare la notte e raccogliere cristalli. Rafforza l'insediamento, preparati alla battaglia e, quando sarà il momento, sconfiggi Udros nel suo dominio.",
+            "Geh zum Heiligtum und tritt durch das Portal, um dich der Nacht zu stellen und Kristalle zu sammeln. Stärke die Siedlung, bereite dich auf den Kampf vor und besiege Udros zur rechten Zeit in seiner Domäne.",
+            "Отправляйся в храм и пройди через портал, чтобы встретить ночь и собрать кристаллы. Укрепи поселение, подготовься к бою и, когда придёт время, победи Удроса в его владениях.",
+            "Vá ao santuário e atravesse o portal para enfrentar a noite e reunir cristais. Fortaleça o povoado, prepare-se para a batalha e, quando chegar a hora, derrote Udros em seu domínio."
+        }
+    };
+
     private static StartMapTutorialBootstrap _instance;
     private GameObject _startPanel;
     private TMP_Text _startStoryText;
@@ -48,6 +76,9 @@ public sealed class StartMapTutorialBootstrap : MonoBehaviour
     private TMP_Text _startButtonText;
     private Button _startButton;
     private Coroutine _storySequence;
+    private string[][] _currentStoryPages = IntroStoryPages;
+    private bool _showingVillageIntro;
+    private bool _villageIntroSeenWithoutSave;
     private Canvas _cursorCanvas;
     private Graphic _cursorGraphic;
     private CursorUI _introCursor;
@@ -130,12 +161,46 @@ public sealed class StartMapTutorialBootstrap : MonoBehaviour
             return;
         }
 
+        _villageIntroSeenWithoutSave = false;
         CreateIntro();
     }
 
-    private void CreateIntro()
+    public static void ShowVillageArrivalIfNeeded()
+    {
+        if (_instance == null || SceneManager.GetActiveScene().name != "Base_Demo")
+            return;
+
+        var settings = !string.IsNullOrEmpty(ES3SlotManager.selectedSlotPath) && SaveLoadManager.Instance != null
+            ? SaveLoadManager.Instance.GetSettings()
+            : null;
+        if (settings != null && ES3.KeyExists(VillageIntroSeenKey, settings) &&
+            ES3.Load<bool>(VillageIntroSeenKey, settings))
+            return;
+        if (settings != null && (!ES3.KeyExists(VillageIntroPendingKey, settings) ||
+                                 !ES3.Load<bool>(VillageIntroPendingKey, settings)))
+            return;
+        if (settings == null && _instance._villageIntroSeenWithoutSave)
+            return;
+
+        _instance.CreateIntro(true);
+    }
+
+    public static void MarkVillageArrivalPending()
+    {
+        if (string.IsNullOrEmpty(ES3SlotManager.selectedSlotPath) || SaveLoadManager.Instance == null)
+            return;
+
+        var settings = SaveLoadManager.Instance.GetSettings();
+        if (settings != null && (!ES3.KeyExists(VillageIntroSeenKey, settings) ||
+                                 !ES3.Load<bool>(VillageIntroSeenKey, settings)))
+            ES3.Save(VillageIntroPendingKey, true, settings);
+    }
+
+    private void CreateIntro(bool isVillageIntro = false)
     {
         DestroyIntro();
+        _showingVillageIntro = isVillageIntro;
+        _currentStoryPages = isVillageIntro ? VillageStoryPages : IntroStoryPages;
 
         _startPanel = FindLoadedStartPanel();
         if (_startPanel == null)
@@ -203,7 +268,11 @@ public sealed class StartMapTutorialBootstrap : MonoBehaviour
         _startButton.interactable = false;
         _startButton.gameObject.SetActive(false);
         _startButton.onClick.RemoveListener(BeginTutorial);
-        _startButton.onClick.AddListener(BeginTutorial);
+        _startButton.onClick.RemoveListener(CloseVillageIntro);
+        if (isVillageIntro)
+            _startButton.onClick.AddListener(CloseVillageIntro);
+        else
+            _startButton.onClick.AddListener(BeginTutorial);
 
         BringCustomCursorAboveIntro();
 
@@ -225,7 +294,7 @@ public sealed class StartMapTutorialBootstrap : MonoBehaviour
 
     private IEnumerator PlayIntroStorySequence()
     {
-        for (var pageIndex = 0; pageIndex < IntroStoryPages.Length; pageIndex++)
+        for (var pageIndex = 0; pageIndex < _currentStoryPages.Length; pageIndex++)
         {
             if (_startPanel == null || !_startPanel.activeInHierarchy)
                 yield break;
@@ -249,15 +318,35 @@ public sealed class StartMapTutorialBootstrap : MonoBehaviour
 
     private void SetLocalizedStoryPage(int pageIndex, TMP_Text target)
     {
-        if (target == null || pageIndex < 0 || pageIndex >= IntroStoryPages.Length)
+        if (target == null || pageIndex < 0 || pageIndex >= _currentStoryPages.Length)
             return;
 
-        var translations = IntroStoryPages[pageIndex];
+        var translations = _currentStoryPages[pageIndex];
         var source = translations[(int)GameLanguage.Polish];
         if (LocalizationManager.Instance != null)
             LocalizationManager.Instance.SetLocalizedText(target, source, translations);
         else
             target.text = source;
+    }
+
+    private void CloseVillageIntro()
+    {
+        if (!_showingVillageIntro)
+            return;
+
+        _villageIntroSeenWithoutSave = true;
+        if (!string.IsNullOrEmpty(ES3SlotManager.selectedSlotPath) && SaveLoadManager.Instance != null)
+        {
+            var settings = SaveLoadManager.Instance.GetSettings();
+            if (settings != null)
+            {
+                ES3.Save(VillageIntroSeenKey, true, settings);
+                ES3.Save(VillageIntroPendingKey, false, settings);
+            }
+        }
+
+        DestroyIntro();
+        ReleaseIntroPause();
     }
 
     private void BeginTutorial()
@@ -853,7 +942,10 @@ public sealed class StartMapTutorialBootstrap : MonoBehaviour
             RestoreCustomCursor();
 
         if (_startButton != null)
+        {
             _startButton.onClick.RemoveListener(BeginTutorial);
+            _startButton.onClick.RemoveListener(CloseVillageIntro);
+        }
         if (_startPanel != null)
             _startPanel.SetActive(false);
 
@@ -862,6 +954,7 @@ public sealed class StartMapTutorialBootstrap : MonoBehaviour
         _secondStartStoryText = null;
         _startButtonText = null;
         _startButton = null;
+        _showingVillageIntro = false;
     }
 
     private static GameObject FindLoadedStartPanel()

@@ -1006,7 +1006,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
             _objectiveCompleted = false;
             _currentObjective = default;
             OnExitRemoved?.Invoke();
-            LoadingSceneManager.Instance.ReturnFromTutorialToVillage();
+            LoadingSceneManager.Instance.ReturnFromTutorialToVillage(showArrivalIntro: true);
             return;
         }
 
