@@ -78,20 +78,9 @@ public class UISkillDescription : MonoBehaviour
         title.text = "";
         description.text = "";
         btnsPanel.gameObject.SetActive(false);
+        lockedInfo.SetActive(false);
         skillsSetter.Skill = null;
         _selectedSkill = null;
-    }
-
-    private void ShowButtonsIfSkillUnlocked(Skill chosenSkill)
-    {
-        var isUnlocked = PlayerSkillManager.Instance.IsUnlocked(chosenSkill);
-        SetActionButtonsAndUnlockInfoSections(isUnlocked);
-    }
-
-    private void SetActionButtonsAndUnlockInfoSections(bool isUnlocked)
-    {
-        btnsPanel.SetActive(isUnlocked);
-        lockedInfo.SetActive(!isUnlocked);
     }
 
     public void SetDescription(Skill skill)
@@ -117,7 +106,13 @@ public class UISkillDescription : MonoBehaviour
             return;
 
         var isUnlocked = PlayerSkillManager.Instance.IsUnlocked(_selectedSkill);
-        ShowButtonsIfSkillUnlocked(_selectedSkill);
+        var fixedDash = _selectedSkill is Dash;
+        btnsPanel.SetActive(isUnlocked && !fixedDash);
+        lockedInfo.SetActive(!isUnlocked || fixedDash);
+        if (_purchaseButton != null)
+            _purchaseButton.interactable = !isUnlocked;
+        if (fixedDash && _purchaseLabel != null)
+            SetLocalized(_purchaseLabel, "Always equipped");
 
         if (!isUnlocked && _purchaseLabel != null)
         {

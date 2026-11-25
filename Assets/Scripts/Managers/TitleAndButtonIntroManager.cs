@@ -48,6 +48,7 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
 
     private bool isShowingCredits;
     private bool isAnimating;
+    private bool isMenuPanelOpen;
     private Coroutine characterSelectionTitleRoutine;
     private Coroutine discordFadeRoutine;
 
@@ -278,6 +279,8 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
 
     public void SetDiscordVisible(bool isVisible)
     {
+        isVisible &= !isMenuPanelOpen;
+
         if (discordCanvasGroup == null)
             return;
 
@@ -285,6 +288,12 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
             StopCoroutine(discordFadeRoutine);
 
         discordFadeRoutine = StartCoroutine(FadeDiscord(isVisible ? 1f : 0f));
+    }
+
+    public void SetMenuPanelOpen(bool isOpen)
+    {
+        isMenuPanelOpen = isOpen;
+        SetDiscordVisible(!isOpen);
     }
 
 

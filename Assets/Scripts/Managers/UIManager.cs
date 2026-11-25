@@ -39,6 +39,7 @@ public class UIManager : MonoBehaviour
     [Header("Skill buttons")]
     [SerializeField] private TextMeshProUGUI _skill1KeyText;
     [SerializeField] private TextMeshProUGUI _skill2KeyText;
+    [SerializeField] private TextMeshProUGUI _dashKeyText;
     [SerializeField] private TextMeshProUGUI _quickItem1KeyText;
     [SerializeField] private TextMeshProUGUI _quickItem2KeyText;
 
@@ -911,6 +912,7 @@ public class UIManager : MonoBehaviour
         var map = _playerInput.actions;
         _skill1KeyText.text = map["Skill1"]?.GetBindingDisplayString().ToUpperInvariant();
         _skill2KeyText.text = map["Skill2"]?.GetBindingDisplayString().ToUpperInvariant();
+        _dashKeyText.text = map["Dash"].GetBindingDisplayString().ToUpperInvariant();
         _quickItem1KeyText.text = map["QuickItem1"]?.GetBindingDisplayString().ToUpperInvariant();
         _quickItem2KeyText.text = map["QuickItem2"]?.GetBindingDisplayString().ToUpperInvariant();
         _interactionKeyText.text = map["Interaction"]?.GetBindingDisplayString().ToUpperInvariant();

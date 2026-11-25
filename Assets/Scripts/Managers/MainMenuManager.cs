@@ -37,6 +37,7 @@ public class MainMenuManager : MonoBehaviour
     private RawImage _characterPreviewImage;
     private NPCHero _selectedHero;
     private bool _isStartingGame;
+    private bool? _discordPanelVisibility;
 
     public static NPCHero SelectedHeroForNewGame { get; private set; }
     public static NPCHero SelectedHeroForTutorialIntro { get; private set; }
@@ -54,6 +55,26 @@ public class MainMenuManager : MonoBehaviour
     private void Start()
     {
         InitializeCharacterSelection();
+        FindLoadPanel();
+        FindOptionsPanel();
+        _discordPanelVisibility = true;
+    }
+
+    private void Update()
+    {
+        if (SceneManager.GetActiveScene().name != MAIN_MENU || _titleAndButtonsIntro == null)
+            return;
+
+        var shouldShowDiscord =
+            (_loadPanel == null || !_loadPanel.activeInHierarchy) &&
+            (_optionsPanel == null || !_optionsPanel.activeInHierarchy) &&
+            (_characterPanel == null || !_characterPanel.gameObject.activeInHierarchy);
+
+        if (_discordPanelVisibility == shouldShowDiscord)
+            return;
+
+        _discordPanelVisibility = shouldShowDiscord;
+        _titleAndButtonsIntro.SetMenuPanelOpen(!shouldShowDiscord);
     }
 
     private void OnDestroy()
@@ -474,7 +495,6 @@ public class MainMenuManager : MonoBehaviour
         if (_loadPanel != null)
         {
             _loadPanel.SetActive(isActive);
-            _titleAndButtonsIntro?.SetDiscordVisible(!isActive);
         }
     }    
     
@@ -488,7 +508,6 @@ public class MainMenuManager : MonoBehaviour
         if (_optionsPanel != null)
         {
             _optionsPanel.SetActive(isActive);
-            _titleAndButtonsIntro?.SetDiscordVisible(!isActive);
         }
     }    
     

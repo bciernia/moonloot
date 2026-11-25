@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -30,13 +29,17 @@ internal class SkillRuntimeData
 
 public class SkillsManager : Singleton<SkillsManager>, ISaveable
 {
+    // Keep the first four indices stable for existing saves and quick-item bindings.
+    private const int DashSlotIndex = 4;
+
     [Header("Slots")]
-    public List<ActionSlot> slots = new();
+    [SerializeField] private List<ActionSlot> slots = new();
     public GameObject user;
 
     [Header("UI")]
     [SerializeField] private Image QSkillImage;
     [SerializeField] private Image ESkillImage;
+    [SerializeField] private Image dashImage;
     [SerializeField] private Image QuickItem1Image;
     [SerializeField] private Image QuickItem2Image;
 
@@ -45,7 +48,6 @@ public class SkillsManager : Singleton<SkillsManager>, ISaveable
 
     private RangeIndicator _currentIndicator;
     private int _aimingSkillIndex = -1;
-    [SerializeField] private int slotCount = 2;
 
     private PlayerInput _playerInput;
     private bool _inputsRegistered;
@@ -54,6 +56,7 @@ public class SkillsManager : Singleton<SkillsManager>, ISaveable
     private Action<InputAction.CallbackContext> _skill1Canceled;
     private Action<InputAction.CallbackContext> _skill2Started;
     private Action<InputAction.CallbackContext> _skill2Canceled;
+    private Action<InputAction.CallbackContext> _dashStarted;
     private Action<InputAction.CallbackContext> _quickItem1Started;
     private Action<InputAction.CallbackContext> _quickItem1Canceled;
     private Action<InputAction.CallbackContext> _quickItem2Started;
@@ -72,9 +75,6 @@ public class SkillsManager : Singleton<SkillsManager>, ISaveable
         if (Instance != this)
             return;
 
-        if (slots == null)
-            slots = new List<ActionSlot>();
-
         if (user == null && Player.Instance != null)
             user = Player.Instance.gameObject;
 
@@ -83,32 +83,13 @@ public class SkillsManager : Singleton<SkillsManager>, ISaveable
 
         _skill2Started  = ctx => OnSlotStarted(1);
         _skill2Canceled = ctx => OnSlotReleased(1);
+        _dashStarted = ctx => OnSlotStarted(DashSlotIndex);
         
         _quickItem1Started  = ctx => OnSlotStarted(2);
         _quickItem1Canceled = ctx => OnSlotReleased(2);
         
         _quickItem2Started  = ctx => OnSlotStarted(3);
         _quickItem2Canceled = ctx => OnSlotReleased(3);
-
-        // Tworzymy runtime dla startowych skilli
-        foreach (var entry in slots)
-        {
-            if (entry.skill == null)
-            {
-                Debug.LogWarning("Empty skill slot detected");
-                continue;
-            }
-
-            Debug.Log("Skill loaded: " + entry.skill.Name);
-
-            GetRuntime(entry.skill);
-        }
-        
-        while (slots.Count < slotCount)
-        {
-            slots.Add(new ActionSlot());
-        }
-
     }
 
     private IEnumerator Start()
@@ -156,27 +137,25 @@ public class SkillsManager : Singleton<SkillsManager>, ISaveable
         RefreshSlotUI();
     }
 
-    public void ConfigureStartingSkills(Skill firstSkill, Skill professionSkill)
+    public void ConfigureStartingSkills(Skill professionSkill)
     {
-        if (slots == null)
-            slots = new List<ActionSlot>();
-
-        while (slots.Count < slotCount)
-            slots.Add(new ActionSlot());
-
         _skillRuntime.Clear();
         _aimingSkillIndex = -1;
+        slots[0].skill = professionSkill is Dash ? null : professionSkill;
+        slots[1].skill = null;
+        RefreshSlotUI();
+    }
 
-        slots[0].type = ActionType.Skill;
-        slots[0].skill = firstSkill;
-        slots[1].type = ActionType.Skill;
-        slots[1].skill = professionSkill;
+    public void EquipSkill(int index, Skill skill)
+    {
+        if ((index != 0 && index != 1) || skill == null || skill is Dash ||
+            !PlayerSkillManager.Instance.IsUnlocked(skill))
+            return;
 
-        if (firstSkill != null)
-            GetRuntime(firstSkill);
-        if (professionSkill != null)
-            GetRuntime(professionSkill);
-
+        var other = slots[1 - index];
+        if (other.skill == skill)
+            other.skill = slots[index].skill;
+        slots[index].skill = skill;
         RefreshSlotUI();
     }
     
@@ -187,6 +166,7 @@ public class SkillsManager : Singleton<SkillsManager>, ISaveable
 
         RegisterAction("Skill1", _skill1Started, _skill1Canceled);
         RegisterAction("Skill2", _skill2Started, _skill2Canceled);
+        RegisterAction("Dash", _dashStarted, null);
         RegisterAction("QuickItem1", _quickItem1Started, _quickItem1Canceled);
         RegisterAction("QuickItem2", _quickItem2Started, _quickItem2Canceled);
 
@@ -208,7 +188,8 @@ public class SkillsManager : Singleton<SkillsManager>, ISaveable
         }
 
         action.started += started;
-        action.canceled += canceled;
+        if (canceled != null)
+            action.canceled += canceled;
     }
     
     private void OnDestroy()
@@ -223,6 +204,7 @@ public class SkillsManager : Singleton<SkillsManager>, ISaveable
 
         UnregisterAction("Skill1", _skill1Started, _skill1Canceled);
         UnregisterAction("Skill2", _skill2Started, _skill2Canceled);
+        UnregisterAction("Dash", _dashStarted, null);
         UnregisterAction("QuickItem1", _quickItem1Started, _quickItem1Canceled);
         UnregisterAction("QuickItem2", _quickItem2Started, _quickItem2Canceled);
         _inputsRegistered = false;
@@ -238,7 +220,8 @@ public class SkillsManager : Singleton<SkillsManager>, ISaveable
             return;
 
         action.started -= started;
-        action.canceled -= canceled;
+        if (canceled != null)
+            action.canceled -= canceled;
     }
 
     #endregion
@@ -466,6 +449,7 @@ public class SkillsManager : Singleton<SkillsManager>, ISaveable
     {
         RefreshSingleSlot(0, QSkillImage);
         RefreshSingleSlot(1, ESkillImage);
+        RefreshSingleSlot(DashSlotIndex, dashImage);
         RefreshSingleSlot(2, QuickItem1Image);
         RefreshSingleSlot(3, QuickItem2Image);
     }
@@ -598,17 +582,28 @@ public class SkillsManager : Singleton<SkillsManager>, ISaveable
         var loaded = ES3.Load<List<SkillSaveData>>("player_chosen_skills", settings);
 
         _skillRuntime.Clear();
-
-        for (var i = 0; i < slots.Count && i < loaded.Count; i++)
+        slots[0].skill = null;
+        slots[1].skill = null;
+        for (var i = 0; i < loaded.Count; i++)
         {
+            if (i != 0 && i != 1 && i != DashSlotIndex)
+                continue;
             var data = loaded[i];
-
-            slots[i].skill = SkillDatabase.Get(data.skillID);
-
-            if (string.IsNullOrEmpty(data.skillID) || slots[i].skill == null)
+            if (data == null || string.IsNullOrEmpty(data.skillID))
                 continue;
 
-            var runtime = GetRuntime(slots[i].skill);
+            var skill = SkillDatabase.Get(data.skillID);
+            if (skill == null)
+                continue;
+            // Older saves can carry Dash and its cooldown in either editable slot.
+            if (skill != slots[DashSlotIndex].skill)
+            {
+                if (i == DashSlotIndex || skill is Dash)
+                    continue;
+                slots[i].skill = skill;
+            }
+
+            var runtime = GetRuntime(skill);
 
             runtime.cooldownTimer = data.cooldownTimer;
             runtime.activeTimer = data.activeTimer;

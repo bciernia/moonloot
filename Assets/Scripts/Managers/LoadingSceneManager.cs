@@ -210,15 +210,11 @@ public class LoadingSceneManager : Singleton<LoadingSceneManager>
 
             var playerSkillManager = PlayerSkillManager.Instance;
             var skillsManager = SkillsManager.Instance;
-            var baseSkill = playerSkillManager != null
-                ? playerSkillManager.DefaultStartingSkill
-                : null;
-
             playerSkillManager?.ConfigureForNewHero(selectedHero.StartingProfessionSkill);
             if (skillsManager != null)
-                skillsManager.ConfigureStartingSkills(baseSkill, selectedHero.StartingProfessionSkill);
+                skillsManager.ConfigureStartingSkills(selectedHero.StartingProfessionSkill);
 
-            // Persist the new hero's initial unlocks and Q/E setup immediately.
+            // Persist the new hero's initial unlocks and equipped skills immediately.
             playerSkillManager?.Save();
             skillsManager?.Save();
 
