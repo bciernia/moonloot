@@ -138,7 +138,10 @@ public class EnemyStatistics : MonoBehaviour, IDamageable, IHealable, IRootable,
     {
         if (CurrentHP <= 0) return;
         
+        var healthBeforeHit = CurrentHP;
         CurrentHP = Mathf.Max(CurrentHP - amount, 0);
+        if (damageSourceTransform != null && damageSourceTransform.CompareTag("Player") && CombatStatsManager.Instance != null)
+            CombatStatsManager.Instance.Run.DirectDamage += Mathf.Max(0f, healthBeforeHit - CurrentHP);
         FloatingTextManager.Instance.ShowDamageText(amount, transform);
 
         if (_enemyBrain != null && damageSourceTransform != null && damageSourceTransform.CompareTag("Player"))

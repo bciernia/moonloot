@@ -6,7 +6,7 @@ public class ActiveEffect : MonoBehaviour
     protected float timer;
     private GameObject uiObject;
 
-    private Effect Effect { get; set; }
+    public Effect Effect { get; private set; }
     public GameObject VisualObject { get; set; }
     
     protected void Initialize(Effect effect, GameObject uiObject = null, GameObject visualObject = null)
@@ -28,22 +28,18 @@ public class ActiveEffect : MonoBehaviour
 
         if (timer >= duration)
         {
-            Effect?.Expire(gameObject);
-
-            DestroyUI();
-
-            if (VisualObject != null)
-                Destroy(VisualObject);
-
-            StatusEffectUIManager.Instance.RemoveEffectUI(Effect.Name);
-
+            var expiredEffect = Effect;
+            Effect = null;
+            expiredEffect?.Expire(gameObject);
             Destroy(this);
         }
     }
 
-    private void DestroyUI()
+    protected virtual void OnDestroy()
     {
         if (uiObject != null)
             Destroy(uiObject);
+        if (VisualObject != null)
+            Destroy(VisualObject);
     }
 }

@@ -29,6 +29,7 @@ public class LoadingSceneManager : Singleton<LoadingSceneManager>
     private float loadedValue;
     private DayNightCycle _currentCycle;
     private bool _skipWorkerProcessingOnNextTownArrival;
+    public bool IsLoading => loadingScreen != null && loadingScreen.activeSelf;
 
     protected override void Awake()
     {
@@ -197,6 +198,7 @@ public class LoadingSceneManager : Singleton<LoadingSceneManager>
             InventoryController.ResetCrystalBalancesForNewGame();
 
             var selectedHero = MainMenuManager.SelectedHeroForNewGame;
+            CombatStatsManager.Instance?.ResetRun();
             if (Player.Instance != null)
             {
                 Player.Instance.ResetForNewGame();

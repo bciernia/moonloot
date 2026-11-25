@@ -30,8 +30,6 @@ public abstract class Effect : ScriptableObject
     
     public void Apply(GameObject target, Skill sourceSkill = null, float hitChance = 0)
     {
-        var uiObj = target.CompareTag("Player") ? StatusEffectUIManager.Instance.CreateEffectUI(this) : null;
-
         var effectHitChance = BasicChanceForHit + hitChance;
         
         if (!RNGManager.Instance.MakeSkillCheck(effectHitChance)) return;
@@ -44,7 +42,7 @@ public abstract class Effect : ScriptableObject
         
         ActiveDmgOverTime activeEffect;
 
-         if (existing != null)
+        if (existing != null)
         {
             existing.ResetEffect();
             activeEffect = existing; 
@@ -52,6 +50,8 @@ public abstract class Effect : ScriptableObject
         else
         {
             activeEffect = target.AddComponent<ActiveDmgOverTime>();
+            var uiManager = StatusEffectUIManager.Instance;
+            var uiObj = target.CompareTag("Player") && uiManager != null ? uiManager.CreateEffectUI(this) : null;
             activeEffect.InitializeEffect(this, sourceSkill, target, uiObj, OnTick);
             OnApply(target);
         }

@@ -2092,6 +2092,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
             _bossAlive = false;
             
             CombatStatsManager.Instance.BossEnemiesKilled++;
+            CombatStatsManager.Instance.Run.BossKills++;
 
             PointsManager.Instance.AddScore(1000);
 
@@ -2116,15 +2117,18 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
         if (isElite)
         {
             CombatStatsManager.Instance.EliteEnemiesKilled++;
+            CombatStatsManager.Instance.Run.EliteKills++;
             PointsManager.Instance.AddScore(100);
         }
         else
         {
             CombatStatsManager.Instance.NormalEnemiesKilled++;
+            CombatStatsManager.Instance.Run.NormalKills++;
             PointsManager.Instance.AddScore(50);
         }
 
         CombatStatsManager.Instance.GoldEarned += goldForEnemy;
+        CombatStatsManager.Instance.Run.Gold += goldForEnemy;
 
         FloatingTextManager.Instance.ShowGoldText(
             goldForEnemy,
@@ -2176,7 +2180,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
             CurrentHeroNpc = null;
         }
         
-        InventoryController.Instance.ChangeGoldAmount(hordeConfig.GetHorde(currentHorde - 1).goldReward + CombatStatsManager.Instance.GoldEarned);
+        InventoryController.Instance.ClaimNightGold(hordeConfig.GetHorde(currentHorde - 1).goldReward, CombatStatsManager.Instance.GoldEarned);
         currentHorde++;
         enemiesPerHorde += enemiesIncreasePerHorde;
         PointsManager.Instance.AddScore(100);

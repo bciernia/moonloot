@@ -13,7 +13,12 @@ public class StatusEffectUIManager : Singleton<StatusEffectUIManager>
 
     public GameObject CreateEffectUI(Effect effect)
     {
-        return ShowIcon(effect.Name, effect.Name, effect.Description, effect.Icon);
+        if (effectPrefab == null || effectsContainer == null)
+            return null;
+
+        var icon = Instantiate(effectPrefab, effectsContainer);
+        SetIconContent(icon, effect.Name, effect.Description, effect.Icon);
+        return icon;
     }
 
     public void ShowBoost(BoostDefinitionSO boost)
@@ -58,11 +63,16 @@ public class StatusEffectUIManager : Singleton<StatusEffectUIManager>
             existing = Instantiate(effectPrefab, effectsContainer);
             activeEffectIcons[key] = existing;
         }
-        var tooltip = existing.GetComponent<TooltipTrigger>();
+        SetIconContent(existing, title, description, sprite);
+        return existing;
+    }
+
+    private static void SetIconContent(GameObject icon, string title, string description, Sprite sprite)
+    {
+        var tooltip = icon.GetComponent<TooltipTrigger>();
         tooltip.header = title;
         tooltip.content = description;
-        existing.GetComponent<Image>().sprite = sprite;
-        return existing;
+        icon.GetComponent<Image>().sprite = sprite;
     }
     
     
