@@ -74,6 +74,13 @@ public class EnemyLoot : MonoBehaviour
         }
 
         TryDropRareCrystal();
+        var horde = HordeManager.Instance;
+        if (horde != null)
+        {
+            var boost = horde.RollBoostDrop(GetComponent<EnemyStatistics>());
+            if (boost != null)
+                SpawnDrop(boost.gameObject);
+        }
     }
 
     private void DropConfiguredItem(DropItem item)

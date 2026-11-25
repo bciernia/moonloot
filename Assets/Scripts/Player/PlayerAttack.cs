@@ -226,15 +226,10 @@ public class PlayerAttack : MonoBehaviour
         {
             weaponDamage = _weapon.Damage;
 
-            var equippedWeapon =
-                EquippedItemsManager.Instance.EquippedItems[0];
-
-            var bonusDamage =
-                ItemParameterHelper.GetParameterValue(
-                    equippedWeapon.itemState,
-                    damageBonusParameter);
-
-            weaponDamage += bonusDamage;
+            var equipment = EquippedItemsManager.Instance;
+            if (equipment != null && equipment.EquippedItems.Count > 0)
+                weaponDamage += ItemParameterHelper.GetParameterValue(
+                    equipment.EquippedItems[0].itemState, damageBonusParameter);
         }
 
         var damage = baseDamage + weaponDamage;
@@ -300,6 +295,7 @@ public class PlayerAttack : MonoBehaviour
     public void RecalculateDamage()
     {
         var totalDmg = SetPlayerTotalDamage();
-        PlayerStatisticsManager.Instance.SetDamage(totalDmg);
+        if (PlayerStatisticsManager.Instance != null)
+            PlayerStatisticsManager.Instance.SetDamage(totalDmg);
     }
 }

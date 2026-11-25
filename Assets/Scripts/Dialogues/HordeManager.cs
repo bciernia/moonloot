@@ -45,6 +45,8 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
                 : null;
     
     [SerializeField] private HordeConfigSO hordeConfig;
+    public BoostPickup RollBoostDrop(EnemyStatistics enemy) =>
+        IsNightRunning && hordeConfig != null ? hordeConfig.RollBoostDrop(enemy) : null;
     private string _previousScene;
     private int _aliveEnemies = 0;
     private HordeObjective _currentObjective;
