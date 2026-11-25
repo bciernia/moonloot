@@ -1621,14 +1621,17 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
             stats.DetectRange = 9999999;
             stats.Initialize();
 
-            var hordeMultiplier = GetHordeMultiplier();
+            var isBoss = pool == CurrentEnemyPool.BossEnemies;
+            var hordeMultiplier = isBoss ? 1f : GetHordeMultiplier();
             
             stats.ApplyHordeScaling(
-                data.hpMultiplier * hordeMultiplier * CurrentMoon.EnemyHealthMultiplier,
+                isBoss
+                    ? 1f
+                    : data.hpMultiplier * hordeMultiplier * CurrentMoon.EnemyHealthMultiplier,
                 data.damageMultiplier * hordeMultiplier * CurrentMoon.EnemyDamageMultiplier,
                 1f * hordeMultiplier * CurrentMoon.EnemySpeedMultiplier,
                 pool == CurrentEnemyPool.EliteEnemies,
-                pool == CurrentEnemyPool.BossEnemies
+                isBoss
             );
 
             ApplySharedDamageProfile(stats);
@@ -2271,8 +2274,11 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
         switch (_currentMutationType)
         {
             case HordeMutation.StrongEnemies:
-                stats.MaxHP *= 1.25f;
-                stats.RestoreHealthForEliteEnemy(stats.MaxHP);
+                if (!stats.IsBoss)
+                {
+                    stats.MaxHP *= 1.25f;
+                    stats.RestoreHealthForEliteEnemy(stats.MaxHP);
+                }
                 break;
 
             case HordeMutation.FastEnemies:
