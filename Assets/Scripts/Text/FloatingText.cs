@@ -6,6 +6,7 @@ using Random = UnityEngine.Random;
 public class FloatingText : MonoBehaviour
 {
     [SerializeField] private TextMeshProUGUI floatingTextTMP;
+    [SerializeField] private TMP_FontAsset boostFont;
 
     private void Start()
     {
@@ -54,6 +55,25 @@ public class FloatingText : MonoBehaviour
     public void SetFloatingText(string text)
     {
         floatingTextTMP.text = text;
+    }
+
+    public void SetBoostText(string text)
+    {
+        if (boostFont != null)
+            floatingTextTMP.font = boostFont;
+
+        floatingTextTMP.color = Color.gold;
+        floatingTextTMP.textWrappingMode = TextWrappingModes.NoWrap;
+        floatingTextTMP.raycastTarget = false;
+
+        if (LocalizationManager.Instance != null)
+            LocalizationManager.Instance.SetLocalizedText(floatingTextTMP, text);
+        else
+            floatingTextTMP.text = text;
+
+        var animator = GetComponent<Animator>();
+        if (animator != null)
+            animator.speed = 0.65f;
     }
 
     public void DestroyText()

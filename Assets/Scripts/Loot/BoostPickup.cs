@@ -63,6 +63,9 @@ public class BoostPickup : MonoBehaviour
 
         collected = true;
         availablePickups.Remove(this);
+        if (FloatingTextManager.Instance != null)
+            FloatingTextManager.Instance.ShowBoostText(definition.Kind, player.transform);
+
         if (pickupParticles != null)
         {
             var position = visual != null ? visual.transform.position : transform.position;

@@ -29,6 +29,26 @@ public class FloatingTextManager : Singleton<FloatingTextManager>
         var floatingText = Instantiate(textPrefab, parent);
         floatingText.SetFloatingText(text);
     }
+
+    public void ShowBoostText(PickupBoostKind kind, Transform parent)
+    {
+        var message = kind switch
+        {
+            PickupBoostKind.MoveSpeed => "SPEED UP",
+            PickupBoostKind.AttackCooldownReduction => "FASTER ATTACKS",
+            PickupBoostKind.Damage => "MORE DAMAGE",
+            PickupBoostKind.HealingPerSecond => "REGENERATION",
+            PickupBoostKind.Shield => "SHIELD",
+            _ => string.Empty
+        };
+
+        if (string.IsNullOrEmpty(message))
+            return;
+
+        var floatingText = Instantiate(textPrefab, parent);
+        floatingText.transform.localPosition += Vector3.up * 1.25f;
+        floatingText.SetBoostText(message);
+    }
     
     public void ShowWarningText(string text, Transform parent)
     {

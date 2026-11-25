@@ -385,6 +385,11 @@ public sealed class LocalizationManager : MonoBehaviour
     private static Dictionary<string, string[]> BuildTranslations()
     {
         var result = new Dictionary<string, string[]>(System.StringComparer.Ordinal);
+        Add(result, "PRZYSPIESZENIE", "SPEED UP", "VITESSE ACCRUE", "MÁS VELOCIDAD", "PIÙ VELOCITÀ", "MEHR TEMPO", "УСКОРЕНИЕ", "MAIS VELOCIDADE");
+        Add(result, "SZYBSZE ATAKI", "FASTER ATTACKS", "ATTAQUES RAPIDES", "ATAQUES RÁPIDOS", "ATTACCHI RAPIDI", "SCHNELLERE ANGRIFFE", "БЫСТРЫЕ АТАКИ", "ATAQUES RÁPIDOS");
+        Add(result, "WIĘCEJ OBRAŻEŃ", "MORE DAMAGE", "DÉGÂTS ACCRUS", "MÁS DAÑO", "PIÙ DANNI", "MEHR SCHADEN", "БОЛЬШЕ УРОНА", "MAIS DANO");
+        Add(result, "REGENERACJA", "REGENERATION", "RÉGÉNÉRATION", "REGENERACIÓN", "RIGENERAZIONE", "REGENERATION", "РЕГЕНЕРАЦИЯ", "REGENERAÇÃO");
+        Add(result, "TARCZA", "SHIELD", "BOUCLIER", "ESCUDO", "SCUDO", "SCHILD", "ЩИТ", "ESCUDO");
         Add(result, "Leśny Wiatr", "Forest Wind", "Vent de la forêt", "Viento del bosque", "Vento della foresta", "Waldwind", "Лесной ветер", "Vento da floresta");
         Add(result, "Księżycowy Kieł", "Moonfang", "Croc lunaire", "Colmillo lunar", "Zanna lunare", "Mondzahn", "Лунный клык", "Presa lunar");
         Add(result, "Przez {duration} s twoje ataki zadają o {value}% więcej obrażeń.", "Your attacks deal {value}% more damage for {duration} s.", "Vos attaques infligent {value} % de dégâts supplémentaires pendant {duration} s.", "Tus ataques infligen un {value}% más de daño durante {duration} s.", "I tuoi attacchi infliggono il {value}% di danni in più per {duration} s.", "Deine Angriffe verursachen {duration} s lang {value} % mehr Schaden.", "Атаки наносят на {value}% больше урона в течение {duration} с.", "Seus ataques causam {value}% a mais de dano por {duration} s.");
