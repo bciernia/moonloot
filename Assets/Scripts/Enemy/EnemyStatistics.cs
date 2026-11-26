@@ -26,6 +26,8 @@ public class EnemyStatistics : MonoBehaviour, IDamageable, IHealable, IRootable,
     public float TimeBetweenAttacks { get; set; }
     public float Speed { get; set; }
     public float ChaseSpeed { get; set; }
+    public float MovementSpeedMultiplier => CursedChest.Empowers(this) ? 1.35f : 1f;
+    public float BasicAttackDamage => CursedChest.Empowers(this) ? Damage * 1.25f : Damage;
     public float StopRange { get; private set; }
     public float SpecialAttackTimeInterval { get; set; }
     public float MaxAttackTimeInterval { get; private set; }

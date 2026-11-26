@@ -48,7 +48,7 @@ public class Projectile : MonoBehaviour
             else
             {
                 var baseDamage =
-                    Shooter.GetComponent<EnemyStatistics>()?.Damage
+                    Shooter.GetComponent<EnemyStatistics>()?.BasicAttackDamage
                     ?? ProjectileSo.Damage;
 
                 Damage = GetRandomizedDamage(baseDamage);

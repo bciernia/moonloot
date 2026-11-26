@@ -62,7 +62,7 @@ public class ActionChase : FSMAction
     //     //odległość w jakiej się zatrzymują przed graczem
     //     if (dirToPlayer.magnitude >= _enemyStatistics.StopRange && CanMove)
     //     {
-    //         transform.Translate(dirToPlayer.normalized * (_enemyStatistics.ChaseSpeed * Time.deltaTime));
+    //         transform.Translate(dirToPlayer.normalized * (_enemyStatistics.ChaseSpeed * _enemyStatistics.MovementSpeedMultiplier * Time.deltaTime));
     //     }
     // }
 
@@ -85,7 +85,7 @@ public class ActionChase : FSMAction
             _enemyBrain.Player.position
         );
 
-        _navMeshAgent.speed = _enemyStatistics.ChaseSpeed;
+        _navMeshAgent.speed = _enemyStatistics.ChaseSpeed * _enemyStatistics.MovementSpeedMultiplier;
 
         if (distanceToPlayer > _enemyStatistics.StopRange)
         {

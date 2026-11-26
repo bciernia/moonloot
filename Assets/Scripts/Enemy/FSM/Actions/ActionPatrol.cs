@@ -37,7 +37,7 @@ public class ActionPatrol : FSMAction
         _enemyAnimator.FlipSpriteXOff();
         _enemyAnimator.SetIsMoving(true);
         _enemyAnimator.SetMoveAnimation(new Vector2(direction.x, direction.y));
-        transform.position = Vector3.MoveTowards(transform.position, waypointTransform, _enemyStatistics.Speed * Time.deltaTime);
+        transform.position = Vector3.MoveTowards(transform.position, waypointTransform, _enemyStatistics.Speed * _enemyStatistics.MovementSpeedMultiplier * Time.deltaTime);
         
         if (Vector3.Distance(transform.position, waypointTransform) <= 0.1f && canGoToNextPoint)
         {

@@ -72,12 +72,10 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
     [Header("Obelisk Objective")]
     [SerializeField] private GameObject obeliskPrefab;
     
-    [SerializeField]
-    private GameObject searchChestPrefab;
+    [Header("Horde chests")]
+    [SerializeField] private GameObject[] specialChestPrefabs = Array.Empty<GameObject>();
+    private Coroutine _mimicRoutine;
 
-    [SerializeField]
-    private GameObject killChestPrefab;
-    
     [Header("Wave count")]
     [SerializeField] private int wavesCount = 5;
     [SerializeField] private float timeBetweenWaves = 60f;
@@ -257,6 +255,11 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
         HordeData data)
     {
         _isNightRunning = true;
+        if (mimicChestPrefab != null &&
+            (CurrentMoon.ObjectiveType == MoonObjectiveType.FindMimics ||
+             CurrentEnemyPool.NormalEnemies.Contains(mimicChestPrefab) ||
+             CurrentEnemyPool.EliteEnemies.Contains(mimicChestPrefab)))
+            _mimicRoutine = StartCoroutine(MaintainMimics(spawners, data));
         _currentWave = 1;
         _endlessStarted = false;
 
@@ -1145,55 +1148,43 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
                 SpawnObelisks();
                 break;
             
-            case MoonObjectiveType.FindMimics:
-                SpawnMimicChests();
-                break;
         }
     }
 
-    private void SpawnMimicChests()
+    private IEnumerator MaintainMimics(EnemySpawner[] enemies, HordeData data)
     {
-        var spawners = FindObjectsOfType<EnemyObjectiveSpawner>().ToList();
-
-        Shuffle(spawners);
-
-        var count = Mathf.Min(6, spawners.Count);
-        
-        var mimicCount = Mathf.Min(CurrentObjectiveTarget, count);
-
-        var mimicIndexes = new List<int>();
-
-        while (mimicIndexes.Count < mimicCount)
+        var points = FindObjectsOfType<EnemyObjectiveSpawner>()
+            .Select(point => point.spawnPoint)
+            .Concat(enemies.Select(point => point.spawnPoint))
+            .Where(point => point != null).Distinct().ToList();
+        var slots = new GameObject[2];
+        var existing = FindObjectsOfType<EnemyMimicDisguise>();
+        for (var i = 0; i < Mathf.Min(existing.Length, slots.Length); i++)
+            slots[i] = existing[i].gameObject;
+        var retry = new WaitForSeconds(8f);
+        while (_isNightRunning)
         {
-            var random = Random.Range(0, count);
-
-            if (!mimicIndexes.Contains(random))
+            for (var slot = 0; slot < slots.Length; slot++)
             {
-                mimicIndexes.Add(random);
+                if (slots[slot] != null) continue;
+
+                Shuffle(points);
+                foreach (var point in points)
+                {
+                    if (point == null || !NavMesh.SamplePosition(point.position, out var hit, 2f, NavMesh.AllAreas))
+                        continue;
+                    var other = slots[1 - slot];
+                    if (other != null && Vector2.Distance(hit.position, other.transform.position) < 2f)
+                        continue;
+                    if (Player.Instance != null && Vector2.Distance(hit.position, Player.Instance.transform.position) < 4f)
+                        continue;
+                    slots[slot] = Instantiate(mimicChestPrefab, hit.position, Quaternion.identity);
+                    SetupEnemy(slots[slot], data, CurrentEnemyPool.NormalEnemies);
+                    break;
+                }
             }
+            yield return retry;
         }
-
-        for (var i = 0; i < count; i++)
-        {
-            var chest = Instantiate(
-                mimicChestPrefab,
-                spawners[i].transform.position,
-                Quaternion.identity
-            );
-
-            var mimicChest = chest.GetComponent<MimicChest>();
-
-            if (mimicChest != null)
-            {
-                mimicChest.Initialize(
-                    mimicIndexes.Contains(i)
-                );
-            }
-        }
-
-        Debug.Log(
-            $"Spawned {count} chests | Mimics: {CurrentObjectiveTarget}"
-        );
     }
 
     private void GenerateHeroNight()
@@ -1291,6 +1282,11 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
     
     public void StopNight()
     {
+        if (_mimicRoutine != null)
+        {
+            StopCoroutine(_mimicRoutine);
+            _mimicRoutine = null;
+        }
         _isNightRunning = false;
 
         if (_sceneSpawnRoutine != null)
@@ -1400,6 +1396,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
         var randomSpawner = spawners[Random.Range(0, spawners.Length)];
 
         var prefab = GetRandomEnemy(CurrentEnemyPool.BossEnemies);
+        if (prefab == null) return;
 
         var bossGO = Instantiate(
             prefab,
@@ -1424,6 +1421,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
         var pool = GetEnemyPool();
 
         var prefab = GetRandomEnemy(pool);
+        if (prefab == null) return;
 
         var enemyGO = Instantiate(
             prefab,
@@ -1460,6 +1458,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
 
                 var pool = GetEnemyPool();
                 var prefab = GetRandomEnemy(pool);
+                if (prefab == null) return;
 
                 var enemyGO = Instantiate(
                     prefab,
@@ -1498,6 +1497,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
             {
                 var pool = GetEnemyPool();
                 var prefab = GetRandomEnemy(pool);
+                if (prefab == null) return;
 
                 var enemyGO = Instantiate(
                     prefab,
@@ -1649,27 +1649,38 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
     
     private void SpawnSpecialChests()
     {
-        var spawners = FindObjectsOfType<ChestSpawner>().ToList();
+        var points = FindObjectsOfType<ChestSpawner>().Where(p => p.spawnPoint != null).ToList();
+        var choices = specialChestPrefabs.Where(p => p != null).Distinct().ToList();
+        Shuffle(points);
+        Shuffle(choices);
+        int count = Mathf.Min(2, Mathf.Min(points.Count, choices.Count));
+        for (int i = 0; i < count; i++)
+            Instantiate(choices[i], points[i].spawnPoint.position, Quaternion.identity);
+    }
 
-        if (spawners.Count < 2)
+    public void SpawnChestGuard(EnemySpawner[] spawners)
+    {
+        if (!_isNightRunning || CurrentEnemyPool == null || Player.Instance == null)
+            return;
+
+        var center = (Vector2)Player.Instance.transform.position;
+        var pool = CurrentEnemyPool.NormalEnemies;
+        var prefab = GetRandomEnemy(pool);
+        if (prefab == null) return;
+
+        for (int i = 0; i < 12; i++)
         {
-            Debug.LogWarning("Need at least 2 ChestSpawners!");
+            var candidate = center + Random.insideUnitCircle.normalized * Random.Range(6f, 9f);
+            if (!NavMesh.SamplePosition(candidate, out var hit, 2f, NavMesh.AllAreas) ||
+                Vector2.Distance(center, hit.position) < 4f)
+                continue;
+
+            SetupEnemy(Instantiate(prefab, hit.position, Quaternion.identity), PreparedData, pool);
             return;
         }
-
-        Shuffle(spawners);
-
-        Instantiate(
-            searchChestPrefab,
-            spawners[0].spawnPoint.position,
-            Quaternion.identity);
-
-        Instantiate(
-            killChestPrefab,
-            spawners[1].spawnPoint.position,
-            Quaternion.identity);
+        SpawnEnemyNearPlayer(spawners, PreparedData);
     }
-    
+
     private DeathEffectProfileSO GetRandomDeathProfile(
         IReadOnlyList<DeathEffectProfileSO> profiles)
     {
@@ -1844,6 +1855,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
             pool = CurrentEnemyPool.BossEnemies;
 
         var prefab = GetRandomEnemy(pool);
+        if (prefab == null) return;
 
         var enemyGO = Instantiate(prefab, spawner.spawnPoint.position, Quaternion.identity);
 
@@ -1929,6 +1941,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
         {
             var spawner = spawners[Random.Range(0, spawners.Length)];
             var prefab = GetRandomEnemy(enemies);
+            if (prefab == null) continue;
 
             var enemyGO = Instantiate(prefab, spawner.spawnPoint.position, Quaternion.identity);
 
@@ -2024,6 +2037,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
 
         var pool = GetEndlessEnemyPool();
         var prefab = GetRandomEnemy(pool);
+        if (prefab == null) return;
 
         var spawner = spawners[
             Random.Range(0, spawners.Length)
@@ -2162,7 +2176,12 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
     
     private GameObject GetRandomEnemy(List<GameObject> enemyList)
     {
-        return enemyList[Random.Range(0, enemyList.Count)];
+        // Mimics have their own population and never consume a wave spawn.
+        if (enemyList == null || enemyList.Count == 0) return null;
+        var choice = enemyList[Random.Range(0, enemyList.Count)];
+        if (choice != null && choice != mimicChestPrefab) return choice;
+        var others = enemyList.Where(p => p != null && p != mimicChestPrefab).ToList();
+        return others.Count == 0 ? null : others[Random.Range(0, others.Count)];
     }
 
     private void CompleteHorde()
@@ -2716,6 +2735,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
         }
 
         var prefab = GetRandomEnemy(pool.NormalEnemies);
+        if (prefab == null) return;
 
         var enemyGO = Instantiate(
             prefab,
@@ -2738,11 +2758,13 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
 
         var pool = enemyPool.EliteEnemies;
 
-        if (pool == null)
+        if (pool == null || pool.Count == 0)
             return;
 
+        var prefab = pool[0] == mimicChestPrefab ? GetRandomEnemy(pool) : pool[0];
+        if (prefab == null) return;
         var enemyGO = Instantiate(
-            pool[0],
+            prefab,
             position,
             Quaternion.identity
         );

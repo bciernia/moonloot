@@ -62,7 +62,7 @@ public class ActionRun : FSMAction
             _destinationSet = true;
         }
 
-        _navMeshAgent.speed = _enemyStatistics.ChaseSpeed * 1.5f;
+        _navMeshAgent.speed = _enemyStatistics.ChaseSpeed * _enemyStatistics.MovementSpeedMultiplier * 1.5f;
 
         float distance =
             Vector3.Distance(transform.position, _runPosition);
