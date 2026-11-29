@@ -9,6 +9,9 @@ public class AimModeDropdown : MonoBehaviour
 
     private void Start()
     {
+#if UNITY_STANDALONE || UNITY_EDITOR
+        ResolutionDropdown.AddToOptions((RectTransform)dropdown.transform.parent);
+#endif
         RefreshOptions();
         dropdown.SetValueWithoutNotify(
             (int)SettingsManager.Instance.AimMode);

@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 public sealed class FixedAspectRatioManager : MonoBehaviour
 {
-    private const float TargetAspectRatio = 16f / 9f;
+    internal const float TargetAspectRatio = 16f / 9f;
 
     private Canvas _barsCanvas;
     private Image _firstBar;
@@ -84,14 +84,22 @@ public sealed class FixedAspectRatioManager : MonoBehaviour
             return;
         }
 
+        var menuCanvas = PersistentMenuManager.Instance != null ? PersistentMenuManager.Instance.MenuCanvas : null;
         var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var canvas in canvases)
         {
             if (!canvas.isRootCanvas || canvas == _barsCanvas || canvas.targetDisplay != 0)
                 continue;
 
+            if (menuCanvas != null && canvas.transform.IsChildOf(menuCanvas.transform))
+                continue;
+
             if (canvas.renderMode == RenderMode.ScreenSpaceOverlay)
             {
+                // The dedicated pointer canvas uses the same screen coordinates as UI input.
+                if (canvas.GetComponentInChildren<CursorUI>(true) != null)
+                    continue;
+
                 canvas.renderMode = RenderMode.ScreenSpaceCamera;
                 canvas.worldCamera = mainCamera;
                 _convertedCanvases.Add(canvas);

@@ -798,7 +798,7 @@ public sealed class StartMapTutorialBootstrap : MonoBehaviour
             return;
 
         _introCursor.SetAboveModal(true);
-        _cursorCanvas = _introCursor.GetComponent<Canvas>();
+        _cursorCanvas = _introCursor.CursorCanvas;
         _cursorGraphic = _introCursor.GetComponent<Graphic>();
         if (_cursorGraphic == null)
             _cursorGraphic = _introCursor.GetComponentInChildren<Graphic>(true);
