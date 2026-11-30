@@ -22,6 +22,7 @@ public sealed class EnemyMimicDisguise : MonoBehaviour, IInteractable
     }
 
     private MimicState _state;
+    public bool IsActiveEnemy => _state == MimicState.Active;
 
     private EnemyBrain _enemyBrain;
     private EnemyStatistics _enemyStatistics;

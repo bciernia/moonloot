@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -7,9 +6,9 @@ public class ActionChase : FSMAction
     private EnemyBrain _enemyBrain;
     private EnemyAnimator _enemyAnimator;
     private EnemyStatistics _enemyStatistics;
-
     private NavMeshAgent _navMeshAgent;
-    
+    private readonly HordeFlankApproach _flank = new HordeFlankApproach();
+
     private bool CanMove { get; set; }
 
     private void Awake()
@@ -19,94 +18,68 @@ public class ActionChase : FSMAction
         _enemyStatistics = GetComponent<EnemyStatistics>();
         _navMeshAgent = GetComponent<NavMeshAgent>();
         _navMeshAgent.updateRotation = false;
-        _navMeshAgent.updateUpAxis= false;
+        _navMeshAgent.updateUpAxis = false;
         CanMove = true;
     }
 
     public override void Act()
     {
-        ChasePlayer();
-    }
-
-    // private void ChasePlayer()
-    // {
-    //     if (!_enemyBrain.Player) return;
-    //
-    //     if (_enemyStatistics._isRooted)
-    //     {
-    //         _navMeshAgent.isStopped = true;
-    //         _enemyAnimator.SetIsMoving(false);
-    //         return;
-    //     }
-    //     
-    //     var distanceToPlayer = Vector3.Distance(transform.position, _enemyBrain.Player.position);
-    //
-    //     
-    //     
-    //     if (distanceToPlayer > _enemyStatistics.StopRange)
-    //     {
-    //         _navMeshAgent.isStopped = false;
-    //         _navMeshAgent.SetDestination(_enemyBrain.Player.position);
-    //         _enemyAnimator.SetIsMoving(true);
-    //     }
-    //     else
-    //     {
-    //         _navMeshAgent.isStopped = true;
-    //         _enemyAnimator.SetIsMoving(false);
-    //     }
-    //
-    //     _enemyAnimator.FlipSpriteXOff();
-    //     
-    //     var dirToPlayer = _enemyBrain.Player.position - transform.position;
-    //     
-    //     //odległość w jakiej się zatrzymują przed graczem
-    //     if (dirToPlayer.magnitude >= _enemyStatistics.StopRange && CanMove)
-    //     {
-    //         transform.Translate(dirToPlayer.normalized * (_enemyStatistics.ChaseSpeed * Time.deltaTime));
-    //     }
-    // }
-
-    private void ChasePlayer() 
-    {
-        if (!_enemyBrain.Player) return;
-        
-        if (!_navMeshAgent.isOnNavMesh)
-            return;
-        
-        if (_enemyStatistics._isRooted || DialogueManager.Instance.IsInDialogue())
+        var target = _enemyBrain.Player;
+        if (!target || !_navMeshAgent.isOnNavMesh)
         {
+            _flank.Release();
+            return;
+        }
+
+        if (_enemyStatistics._isRooted || DialogueManager.DialogueInProgress)
+        {
+            _flank.Release();
             _navMeshAgent.isStopped = true;
             _enemyAnimator?.SetIsMoving(false);
             return;
         }
-        
-        var distanceToPlayer = Vector3.Distance(
-            transform.position,
-            _enemyBrain.Player.position
-        );
 
-        _navMeshAgent.speed = _enemyStatistics.ChaseSpeed;
+        float distance = Vector3.Distance(transform.position, target.position);
+        bool moving = distance > _enemyStatistics.StopRange;
+        _navMeshAgent.speed = _enemyStatistics.ChaseSpeed * _enemyStatistics.MovementSpeedMultiplier;
+        _navMeshAgent.isStopped = !moving;
 
-        if (distanceToPlayer > _enemyStatistics.StopRange)
+        if (!moving || !TryFlankPlayer(target, distance))
         {
-            _navMeshAgent.isStopped = false;
-            _navMeshAgent.SetDestination(_enemyBrain.Player.position);
-            _enemyAnimator?.SetIsMoving(true);
-        }
-        else
-        {
-            _navMeshAgent.isStopped = true;
-            _enemyAnimator?.SetIsMoving(false);
+            _flank.Release();
+            if (moving)
+                _navMeshAgent.SetDestination(target.position);
         }
 
+        _enemyAnimator?.SetIsMoving(moving);
         _enemyAnimator?.FlipSpriteXOff();
     }
-    
+
+    private bool TryFlankPlayer(Transform target, float distance)
+    {
+        if (_enemyStatistics.CharacterType != CharacterType.Enemy || !_enemyStatistics.IsMelee ||
+            _enemyStatistics.IsElite || _enemyStatistics.IsBoss ||
+            Player.Instance == null || target != Player.Instance.transform)
+            return false;
+
+        float engageDistance = Mathf.Max(_enemyStatistics.AttackRange, _enemyStatistics.StopRange) + 1.25f;
+        if (distance <= engageDistance || distance > 10f)
+            return false;
+
+        int enemyCount = CombatManager.Instance != null ? CombatManager.Instance.EngagedEnemyCount : 0;
+        return enemyCount >= 3 && _flank.TryPursue(_navMeshAgent, target, enemyCount);
+    }
+
+    private void OnDisable()
+    {
+        _flank.Release();
+    }
+
     public void DisableMove()
     {
         CanMove = false;
     }
-    
+
     public void EnableMove()
     {
         CanMove = true;

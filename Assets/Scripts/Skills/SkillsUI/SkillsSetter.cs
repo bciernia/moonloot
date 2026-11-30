@@ -1,4 +1,3 @@
-using System.Linq;
 using UnityEngine;
 
 public class SkillsSetter : MonoBehaviour
@@ -7,41 +6,11 @@ public class SkillsSetter : MonoBehaviour
 
     public void SetQSkillBtn()
     {
-        if (Skill == null) return;
-        ChangeUsedSkill(0);
+        SkillsManager.Instance.EquipSkill(0, Skill);
     }
 
     public void SetESkillBtn()
     {
-        if (Skill == null) return;
-        ChangeUsedSkill(1);
-    }
-
-    private void ChangeUsedSkill(int skillIndex)
-    {
-        var skills = SkillsManager.Instance.slots;
-
-        if (skillIndex < 0 || skillIndex >= skills.Count)
-            return;
-
-        var targetEntry = skills[skillIndex];
-
-        var existingEntry = skills.FirstOrDefault(e => e.skill == Skill);
-
-        if (existingEntry != null)
-        {
-            if (existingEntry == targetEntry)
-                return;
-
-            var temp = targetEntry.skill;
-            targetEntry.skill = Skill;
-            existingEntry.skill = temp;
-        }
-        else
-        {
-            targetEntry.skill = Skill;
-        }
-
-        SkillsManager.Instance.RefreshSlotUI();
+        SkillsManager.Instance.EquipSkill(1, Skill);
     }
 }

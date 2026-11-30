@@ -45,4 +45,7 @@ public class NPCHero : VillageNpcData
     public List<string> StartRunQuotes = new();
 
     public Sprite LargePortrait;
+
+    [Tooltip("Visible idle artwork within the body sprite, in normalized coordinates from the bottom left. Leave empty to frame all visible renderers.")]
+    public Rect MenuPreviewRect;
 }

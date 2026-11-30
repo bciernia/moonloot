@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,6 +9,7 @@ public class CharacterMenuUI : MonoBehaviour
     [SerializeField] private Button selectButton;
     [SerializeField] private Image characterImage;
     [SerializeField] private Image selectionBorder;
+    [SerializeField] private TMP_Text heroName;
     [SerializeField] private NPCHero hero;
     [SerializeField] private Sprite lockedSprite;
     [SerializeField] private bool isLocked;
@@ -86,6 +88,14 @@ public class CharacterMenuUI : MonoBehaviour
     private void RefreshCard()
     {
         var locked = IsLocked;
+        if (heroName != null)
+        {
+            var caption = locked ? string.Empty : hero.Name;
+            if (LocalizationManager.Instance != null)
+                LocalizationManager.Instance.SetLiteralText(heroName, caption);
+            else
+                heroName.text = caption;
+        }
         if (characterImage != null)
         {
             if (locked)

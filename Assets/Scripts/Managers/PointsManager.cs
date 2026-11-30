@@ -1,37 +1,27 @@
 using TMPro;
 using UnityEngine;
-using System.Collections;
 
 public class PointsManager : Singleton<PointsManager>, ISaveable
 {
     [SerializeField] public TextMeshProUGUI scoreText;
 
-    private int currentScore = 0;
-    private Coroutine countingCoroutine;
+    private int currentScore;
+    private int displayedScore;
 
     public void AddScore(int amount)
     {
-        var targetScore = currentScore + amount;
-
-        if (countingCoroutine != null)
-            StopCoroutine(countingCoroutine);
-
-        countingCoroutine = StartCoroutine(AnimateScore(targetScore));
+        currentScore += amount;
     }
 
-    IEnumerator AnimateScore(int target)
+    private void LateUpdate()
     {
-        while (currentScore < target)
-        {
-            currentScore += Mathf.CeilToInt((target - currentScore) * 0.1f);
+        if (displayedScore == currentScore || scoreText == null)
+            return;
 
-            scoreText.text = currentScore.ToString();
-
-            yield return null;
-        }
-
-        currentScore = target;
-        scoreText.text = currentScore.ToString();
+        displayedScore = displayedScore < currentScore
+            ? displayedScore + Mathf.CeilToInt((currentScore - displayedScore) * 0.1f)
+            : currentScore;
+        scoreText.text = displayedScore.ToString();
     }
 
     public int GetCurrentScore() => currentScore;
@@ -46,10 +36,9 @@ public class PointsManager : Singleton<PointsManager>, ISaveable
     public void Load()
     {
         var settings = SaveLoadManager.Instance.GetSettings();
-        if (ES3.KeyExists("points", settings))
-        {
-            currentScore = ES3.Load<int>("points", settings);
-            scoreText.text = currentScore.ToString();
-        }
+        currentScore = ES3.Load("points", 0, settings);
+        displayedScore = currentScore;
+        if (scoreText != null)
+            scoreText.text = displayedScore.ToString();
     }
 }

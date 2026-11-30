@@ -16,7 +16,7 @@ public class ShowRoomDetailsBtn : MonoBehaviour
         _room = room;
         _tavernUpgradeUI = tavernUpgradeUI;
 
-        _roomName.text = room.RoomType.ToString();
+        SetLocalizedName(room.RoomType.ToString());
         _roomIcon.sprite = room.Icon;
     }
 
@@ -24,7 +24,7 @@ public class ShowRoomDetailsBtn : MonoBehaviour
     {
         _upgrade = upgrade;
         _tavernUpgradeUI = ui;
-        _roomName.text = upgrade.Name;
+        SetLocalizedName(upgrade.Name);
     }
 
     public void ShowDetails()
@@ -39,5 +39,13 @@ public class ShowRoomDetailsBtn : MonoBehaviour
         {
             _tavernUpgradeUI.ShowUpgradeDetails(_upgrade);
         }
+    }
+
+    private void SetLocalizedName(string name)
+    {
+        if (LocalizationManager.Instance != null)
+            LocalizationManager.Instance.SetLocalizedText(_roomName, name);
+        else
+            _roomName.text = name;
     }
 }

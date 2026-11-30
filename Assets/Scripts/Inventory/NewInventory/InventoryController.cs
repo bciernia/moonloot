@@ -44,20 +44,18 @@ public class InventoryController : Singleton<InventoryController>, ISaveable
     
     private void ChangeGoldAmount(GoldItemSO gold)
     {
-        var goldAmount = gold.Amount;
-        
-        if (goldAmount * -1 > inventoryData.Lunar)
-        {
-            Debug.Log("you don't have enough money");
-            return;
-        }
-
-        inventoryData.Lunar += goldAmount;
-
-        inventoryUI.UpdateGoldAmount(inventoryData.Lunar);
+        ChangeGoldAmount(gold.Amount);
     }
 
-    public bool ChangeGoldAmount(int goldAmount)
+    public bool ChangeGoldAmount(int goldAmount) => ChangeGoldAmount(goldAmount, Mathf.Max(0, goldAmount));
+
+    public void ClaimNightGold(int reward, int goldFromKills)
+    {
+        // Kill gold already counted when the enemy died, including in an unfinished night.
+        ChangeGoldAmount(reward + goldFromKills, reward);
+    }
+
+    private bool ChangeGoldAmount(int goldAmount, int earned)
     {
         if (goldAmount * -1 > inventoryData.Lunar)
         {
@@ -66,6 +64,8 @@ public class InventoryController : Singleton<InventoryController>, ISaveable
         }
         
         inventoryData.Lunar += goldAmount;
+        if (CombatStatsManager.Instance != null)
+            CombatStatsManager.Instance.Run.Gold += earned;
 
         inventoryUI.UpdateGoldAmount(inventoryData.Lunar);
 
@@ -83,6 +83,13 @@ public class InventoryController : Singleton<InventoryController>, ISaveable
         if (crystalCurrency != CrystalCurrency.None)
         {
             ChangeCrystalAmount(crystalCurrency, item.quantity);
+            if (CombatStatsManager.Instance != null)
+            {
+                if (crystalCurrency == CrystalCurrency.Aulla)
+                    CombatStatsManager.Instance.Run.Aulla += item.quantity;
+                else
+                    CombatStatsManager.Instance.Run.Udros += item.quantity;
+            }
             return 0;
         }
 
@@ -270,8 +277,8 @@ public class InventoryController : Singleton<InventoryController>, ISaveable
         var destroyableItem = inventoryItem.item as IDestroyableItem;
         if (destroyableItem != null)
         {
-            inventoryUI.AddAction("Drop one", () => DropItem(itemIndex, 1));
-            inventoryUI.AddAction("Drop all", () => DropItem(itemIndex, inventoryItem.quantity));
+            inventoryUI.AddAction(LocalizationManager.Instance?.Translate("Drop one") ?? "Drop one", () => DropItem(itemIndex, 1));
+            inventoryUI.AddAction(LocalizationManager.Instance?.Translate("Drop all") ?? "Drop all", () => DropItem(itemIndex, inventoryItem.quantity));
         }
     }
     

@@ -11,7 +11,8 @@ public class Dash : Skill
         if (user == null) return false;
         
         var movement = user.GetComponent<PlayerMovement>();
-        if (movement == null) return false;
+        if (movement == null || !movement.isActiveAndEnabled || Time.timeScale <= 0f)
+            return false;
 
         movement.ApplyDash(dashVelocity, ActiveTime);
 

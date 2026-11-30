@@ -165,7 +165,7 @@ public class PlayerMovement : MonoBehaviour
     private void ReadAim()
     {
 
-        if (SettingsManager.Instance.AimMode == AimMode.Keyboard)
+        if (SettingsManager.Instance.AimMode == AimMode.Keyboard || Mouse.current == null)
         {
             ReadKeyboardAim();
         }
@@ -187,9 +187,12 @@ public class PlayerMovement : MonoBehaviour
     
     private void ReadMouseAim()
     {
-        var mousePos = Mouse.current.position.ReadValue();
+        var aimCamera = Camera.main;
+        if (aimCamera == null)
+            return;
 
-        var worldMousePos = Camera.main.ScreenToWorldPoint(mousePos);
+        var mousePos = Mouse.current.position.ReadValue();
+        var worldMousePos = aimCamera.ScreenToWorldPoint(mousePos);
         worldMousePos.z = 0;
 
         var aimDirection =

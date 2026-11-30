@@ -91,9 +91,14 @@ public class CrystalBowlInteraction : MonoBehaviour, IInteractable, ISaveable
         if (_offeredAmount >= _requiredAmount)
             return;
 
-        if (!InventoryController.Instance.RemoveItem(_crystalItem, 1))
+        // Crystals are now stored as currency counters, not as physical
+        // inventory stacks. Keep the assigned item only as the currency ID.
+        var inventory = InventoryController.Instance;
+        var crystalCurrency = _crystalItem.item;
+        if (inventory == null || crystalCurrency == null ||
+            !inventory.TrySpendCrystalCurrency(crystalCurrency, 1))
         {
-            _shakeOnHit.Shake();   
+            _shakeOnHit?.Shake();
             return;
         }
 

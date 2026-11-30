@@ -133,7 +133,7 @@ public class TavernUpgradeUI : MonoBehaviour
 
         _roomDescriptionPanel.SetActive(true);
 
-        _roomDescriptionText.text = room.Description;
+        SetLocalizedText(_roomDescriptionText, room.Description);
 
         UpdateCostText(
             room.Cost,
@@ -204,7 +204,7 @@ public class TavernUpgradeUI : MonoBehaviour
         }
         
         ConfirmationManager.Instance.ShowConfirmation(
-            "Are you sure you want to create this room?",
+            Localize("Are you sure you want to create this room?"),
             confirmed =>
             {
                 if (!confirmed)
@@ -235,7 +235,7 @@ public class TavernUpgradeUI : MonoBehaviour
     public void RemoveRoom()
     {
         ConfirmationManager.Instance.ShowConfirmation(
-            "Are you sure you want to remove this room?",
+            Localize("Are you sure you want to remove this room?"),
             confirmed =>
             {
                 if (!confirmed)
@@ -332,7 +332,7 @@ public class TavernUpgradeUI : MonoBehaviour
 
         _roomDescriptionPanel.SetActive(true);
 
-        _roomDescriptionText.text = upgrade.Description;
+        SetLocalizedText(_roomDescriptionText, upgrade.Description);
 
         UpdateCostText(
             upgrade.Cost,
@@ -370,11 +370,11 @@ public class TavernUpgradeUI : MonoBehaviour
         var enoughGold =
             playerGold >= cost;
 
-        var costText =
-            $"Cost: <color={(enoughGold ? "green" : "red")}>{cost}</color> Lunars " +
-            $"(<color={(enoughGold ? "green" : "red")}>{playerGold} owned</color>)" +
-            "\n" +
-            $"Villagers: <color={(enoughWorkers ? "green" : "red")}>{availableWorkers}/{requiredWorkers}</color> available";
+        var costText = string.Format(
+            Localize("Cost: {0} Lunars ({1} owned)\nVillagers: {2} available"),
+            $"<color={(enoughGold ? "green" : "red")}>{cost}</color>",
+            $"<color={(enoughGold ? "green" : "red")}>{playerGold}</color>",
+            $"<color={(enoughWorkers ? "green" : "red")}>{availableWorkers}/{requiredWorkers}</color>");
 
         if (requiredItems != null && requiredItems.Count > 0)
         {
@@ -388,14 +388,36 @@ public class TavernUpgradeUI : MonoBehaviour
                     new InventoryItem { item = requirement.Item });
                 var enoughItems = ownedAmount >= requirement.Amount;
                 materialsText.Add(
-                    $"<color={(enoughItems ? "green" : "red")}>{requirement.Item.Name} {ownedAmount}/{requirement.Amount}</color>");
+                    $"<color={(enoughItems ? "green" : "red")}>{GetLocalizedItemName(requirement.Item)} {ownedAmount}/{requirement.Amount}</color>");
             }
 
             if (materialsText.Count > 0)
-                costText += "\nMaterials: " + string.Join("  •  ", materialsText);
+                costText += "\n" + Localize("Materials: ") + string.Join("  •  ", materialsText);
         }
 
         _roomCostText.text = costText;
+    }
+
+    private static string Localize(string source)
+    {
+        return LocalizationManager.Instance != null
+            ? LocalizationManager.Instance.Translate(source)
+            : source;
+    }
+
+    private static string GetLocalizedItemName(ItemSO item)
+    {
+        return LocalizationManager.Instance != null
+            ? item.GetLocalizedName(LocalizationManager.Instance.CurrentLanguage)
+            : item.Name;
+    }
+
+    private static void SetLocalizedText(TMP_Text target, string source)
+    {
+        if (LocalizationManager.Instance != null)
+            LocalizationManager.Instance.SetLocalizedText(target, source);
+        else
+            target.text = source;
     }
 }
 

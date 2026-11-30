@@ -15,6 +15,7 @@ public class Player : MonoBehaviour, ISaveable
     public PlayerHealth PlayerHealth { get; private set; }
     public PlayerMana PlayerMana { get; private set; }
     public PlayerAttack PlayerAttack { get; private set; }
+    public PlayerBoosts Boosts { get; private set; }
     
     public PlayerExp PlayerExp { get; private set; }
     
@@ -44,6 +45,9 @@ public class Player : MonoBehaviour, ISaveable
         PlayerHealth = GetComponent<PlayerHealth>();
         PlayerMana = GetComponent<PlayerMana>();
         PlayerAttack = GetComponent<PlayerAttack>();
+        Boosts = GetComponent<PlayerBoosts>();
+        if (Boosts == null)
+            Boosts = gameObject.AddComponent<PlayerBoosts>();
         PlayerExp = GetComponent<PlayerExp>();
         _playerAnimations = GetComponent<PlayerAnimations>();
         _playerInput = GetComponent<PlayerInput>();
@@ -65,6 +69,7 @@ public class Player : MonoBehaviour, ISaveable
 
     public void ResetPlayer()
     {
+        Boosts.Clear();
         foreach (var effect in _timedStatEffects.Values)
         {
             StopCoroutine(effect);
@@ -138,6 +143,7 @@ public class Player : MonoBehaviour, ISaveable
 
     public void ResetForNewGame()
     {
+        Boosts.Clear();
         foreach (var effect in _timedStatEffects.Values)
             if (effect != null) StopCoroutine(effect);
         _timedStatEffects.Clear();
@@ -232,14 +238,18 @@ public class Player : MonoBehaviour, ISaveable
                 _playerStats.GetMaxMp());
     }
 
-    private void RefreshBonusEffects(BonusType type)
+    internal void RefreshBonusEffects(BonusType type)
     {
         if (type == BonusType.Damage)
             PlayerAttack.RecalculateDamage();
 
-        if (type == BonusType.MoveSpeed)
+        if (type == BonusType.MoveSpeed && PlayerStatisticsManager.Instance != null)
             PlayerStatisticsManager.Instance.SetMoveSpeed(
                 _playerStats.GetMoveSpeedMultiplier());
+
+        if (type == BonusType.AttackCooldownReduction && PlayerStatisticsManager.Instance != null)
+            PlayerStatisticsManager.Instance.SetAttackCooldownPercent(
+                _playerStats.GetBonusValue(type) * 100f);
 
         if (type == BonusType.DamageReduction)
             PlayerHealth.RefreshDamageReductionUI();
@@ -257,8 +267,9 @@ public class Player : MonoBehaviour, ISaveable
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name == "Base_Demo")
+        if (scene.name == "Base_Demo" && Instance == this)
         {
+            Boosts.Clear();
             ClearRunStatBonuses();
             _playerStats.HP = _playerStats.GetMaxHp();
         }
@@ -314,6 +325,7 @@ public class Player : MonoBehaviour, ISaveable
 
     public void Load()
     {
+        Boosts.Clear();
         var settings = SaveLoadManager.Instance != null
             ? SaveLoadManager.Instance.GetSettings()
             : null;

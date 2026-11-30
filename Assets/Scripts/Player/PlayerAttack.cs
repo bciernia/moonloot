@@ -16,7 +16,6 @@ public class PlayerAttack : MonoBehaviour
     
     [SerializeField] private ItemParameterSO damageBonusParameter;
 
-    private bool _usesGeneratedCooldownImage;
 
     [SerializeField] private float damageVariancePercent = 0.1f;
     
@@ -65,9 +64,14 @@ public class PlayerAttack : MonoBehaviour
         WeaponManager.Instance.SetWeapon(equippedItems[0].item as WeaponItemSO, equippedItems[0].itemState, true);
 
         if (cooldownImage == null)
+            cooldownImage = WeaponManager.Instance.AttackCooldownImage;
+        if (cooldownImage != null)
         {
-            cooldownImage = WeaponManager.Instance.GetOrCreateAttackCooldownImage();
-            _usesGeneratedCooldownImage = cooldownImage != null;
+            cooldownImage.type = Image.Type.Filled;
+            cooldownImage.fillMethod = Image.FillMethod.Horizontal;
+            cooldownImage.fillOrigin = (int)Image.OriginHorizontal.Left;
+            if (canAttack)
+                cooldownImage.fillAmount = 1f;
         }
 
         if (ArmorManager.Instance != null)
@@ -151,7 +155,7 @@ public class PlayerAttack : MonoBehaviour
         var elapsed = 0f;
 
         if (cooldownImage != null)
-            cooldownImage.fillAmount = _usesGeneratedCooldownImage ? 1f : 0f;
+            cooldownImage.fillAmount = 0f;
 
         var cooldown = GetCurrentAttackCooldown();
         
@@ -159,17 +163,12 @@ public class PlayerAttack : MonoBehaviour
         {
             elapsed += Time.deltaTime;
             if (cooldownImage != null)
-            {
-                var progress = Mathf.Clamp01(elapsed / cooldown);
-                cooldownImage.fillAmount = _usesGeneratedCooldownImage
-                    ? 1f - progress
-                    : progress;
-            }
+                cooldownImage.fillAmount = Mathf.Clamp01(elapsed / cooldown);
             yield return null;
         }
 
         if (cooldownImage != null)
-            cooldownImage.fillAmount = _usesGeneratedCooldownImage ? 0f : 1f;
+            cooldownImage.fillAmount = 1f;
         
         _movement.SetAttackSlow(false);
         canAttack = true;
@@ -226,15 +225,10 @@ public class PlayerAttack : MonoBehaviour
         {
             weaponDamage = _weapon.Damage;
 
-            var equippedWeapon =
-                EquippedItemsManager.Instance.EquippedItems[0];
-
-            var bonusDamage =
-                ItemParameterHelper.GetParameterValue(
-                    equippedWeapon.itemState,
-                    damageBonusParameter);
-
-            weaponDamage += bonusDamage;
+            var equipment = EquippedItemsManager.Instance;
+            if (equipment != null && equipment.EquippedItems.Count > 0)
+                weaponDamage += ItemParameterHelper.GetParameterValue(
+                    equipment.EquippedItems[0].itemState, damageBonusParameter);
         }
 
         var damage = baseDamage + weaponDamage;
@@ -300,6 +294,7 @@ public class PlayerAttack : MonoBehaviour
     public void RecalculateDamage()
     {
         var totalDmg = SetPlayerTotalDamage();
-        PlayerStatisticsManager.Instance.SetDamage(totalDmg);
+        if (PlayerStatisticsManager.Instance != null)
+            PlayerStatisticsManager.Instance.SetDamage(totalDmg);
     }
 }

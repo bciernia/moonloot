@@ -95,6 +95,7 @@ public class BossProjectileSkill : MonoBehaviour, IBossSkill
 
     private void StartBurst()
     {
+        GetComponent<EnemySounds>()?.WarnOfBossAttack();
         _isBursting = true;
         _burstProjectilesFired = 0;
         _burstProjectileTimer = 0f;

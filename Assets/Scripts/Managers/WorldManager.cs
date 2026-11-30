@@ -8,6 +8,7 @@ public class WorldManager : Singleton<WorldManager>, ISaveable
     private List<VillageNpcRuntime> _rescuedNPCs = new();
     private List<WorkerSaveData> _loadedWorkers;
     private Dictionary<VillageNpcRuntime, string> _npcPlacements = new();
+    private readonly HashSet<VillageNpcRuntime> _pendingWorkerSpawns = new();
 
     public IReadOnlyList<VillageNpcRuntime> RescuedNpcs => _rescuedNPCs;
 
@@ -70,10 +71,16 @@ public class WorldManager : Singleton<WorldManager>, ISaveable
     {
         var points = FindObjectsOfType<NPCSpawnPoint>();
 
+        // Workers use WorkerPoint directly and must not reserve NPCSpawnPoints.
+        foreach (var npc in _npcPlacements.Keys.Where(n => n == null || n.IsWorker || n.IsAssignedToRoom ||
+                     !points.Any(point => point.ID == _npcPlacements[n])).ToArray())
+            _npcPlacements.Remove(npc);
+
         RebuildOccupiedPoints(points);
 
         foreach (var npc in _rescuedNPCs)
         {
+            if (npc == null || npc.IsWorker || npc.IsAssignedToRoom) continue;
             if (_npcPlacements.ContainsKey(npc)) continue;
 
             foreach (var point in points)
@@ -89,7 +96,16 @@ public class WorldManager : Singleton<WorldManager>, ISaveable
     
     public void SpawnNPCs()
     {
+        if (LoadingSceneManager.Instance == null || !LoadingSceneManager.Instance.IsSceneBase())
+            return;
+
         var points = FindObjectsOfType<NPCSpawnPoint>();
+
+        foreach (var npc in _rescuedNPCs)
+        {
+            if (npc != null && npc.IsWorker && !npc.IsAssignedToRoom)
+                SpawnWorker(npc);
+        }
 
         foreach (var (npc, pointID) in _npcPlacements)
         {
@@ -110,15 +126,16 @@ public class WorldManager : Singleton<WorldManager>, ISaveable
                 continue;
             }
             
-            if (npc.IsWorker)
-            {
-                StartCoroutine(SpawnWorkerNextFrame(npc));
-                continue;
-            }
-
             var point = System.Array.Find(points, p => p.ID == pointID);
 
-            if (point == null || point.transform.childCount > 0) continue;
+            if (point == null || point.GetComponentsInChildren<RescueNpc>(true)
+                    .Any(existing => existing.GetRuntime() != null)) continue;
+
+            if (npc.Data == null || npc.Data.Character == null)
+            {
+                Debug.LogWarning($"No character prefab assigned for {npc.Name}.");
+                continue;
+            }
 
             var goHero = Instantiate(npc.Data.Character, point.transform.position, Quaternion.identity, point.transform);
             point.ConfigurePatrol(goHero);
@@ -133,6 +150,8 @@ public class WorldManager : Singleton<WorldManager>, ISaveable
     
     public void SpawnWorker(VillageNpcRuntime npc)
     {
+        if (npc == null || !_pendingWorkerSpawns.Add(npc))
+            return;
         StartCoroutine(SpawnWorkerNextFrame(npc));
     }
     
@@ -141,9 +160,29 @@ public class WorldManager : Singleton<WorldManager>, ISaveable
     {
         yield return null;
 
+        _pendingWorkerSpawns.Remove(npc);
+        if (LoadingSceneManager.Instance == null || !LoadingSceneManager.Instance.IsSceneBase() ||
+            !_rescuedNPCs.Contains(npc) || npc.IsAssignedToRoom)
+            yield break;
+
+        if (WorkManager.Instance == null)
+        {
+            Debug.LogWarning("Cannot spawn workers: WorkManager is missing.");
+            yield break;
+        }
+
+        if (WorkManager.Instance.FindNpc(npc) != null)
+            yield break;
+
+        if (npc.Data == null || npc.Data.Character == null)
+        {
+            Debug.LogWarning($"No character prefab assigned for {npc.Name}.");
+            yield break;
+        }
+
         var spawnPoint =
             WorkManager.Instance.GetSpawnPointForWorker(
-                npc.CurrentJob);
+                npc.CurrentJob, npc);
 
         if (spawnPoint == null)
         {
@@ -465,6 +504,7 @@ public class WorldManager : Singleton<WorldManager>, ISaveable
     
     public void HideWorker(VillageNpcRuntime npc)
     {
+        WorkManager.Instance?.ReleaseCurrentPoint(npc);
         var worker = FindObjectsByType<WorkerNpcController>(
                 FindObjectsSortMode.None)
             .FirstOrDefault(x => x.GetRuntime() == npc);
@@ -544,6 +584,20 @@ public class WorldManager : Singleton<WorldManager>, ISaveable
 
         var savedNpcs =
             ES3.Load<List<WorkerSaveData>>("workers", settings);
+
+        // A scene load can spawn the previous runtime list before the save is
+        // read. Remove those instances and their reservations before rebuilding.
+        foreach (var instance in FindObjectsByType<RescueNpc>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            var runtime = instance.GetRuntime();
+            if (runtime == null || !_rescuedNPCs.Contains(runtime))
+                continue;
+
+            WorkManager.Instance?.ReleaseCurrentPoint(runtime);
+            instance.transform.SetParent(null);
+            instance.gameObject.SetActive(false);
+            Destroy(instance.gameObject);
+        }
 
         _rescuedNPCs.Clear();
         _npcPlacements.Clear();

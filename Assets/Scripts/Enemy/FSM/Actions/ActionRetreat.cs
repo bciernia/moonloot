@@ -19,7 +19,7 @@ public class ActionRetreat : FSMAction
     {
         timer -= Time.deltaTime;
         var moveDirection = (movePosition - transform.position).normalized;
-        var movement = moveDirection * (_enemyStatistics.ChaseSpeed * Time.deltaTime);
+        var movement = moveDirection * (_enemyStatistics.ChaseSpeed * _enemyStatistics.MovementSpeedMultiplier * Time.deltaTime);
         if (Vector3.Distance(transform.position, movePosition) >= .25f)
         {
             _enemyAnimator.FlipSpriteXOff();

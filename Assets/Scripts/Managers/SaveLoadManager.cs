@@ -7,6 +7,10 @@ using UnityEngine.SceneManagement;
 public class SaveLoadManager : Singleton<SaveLoadManager>
 {
     public const int MaxSaveSlots = 15;
+    internal static RunLeaderboard? CurrentRunLeaderboard { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetRunLeaderboard() => CurrentRunLeaderboard = null;
     [SerializeField] private ES3SlotManager slotManager;
 
     private ES3Settings CurrentSettings
@@ -38,10 +42,25 @@ public class SaveLoadManager : Singleton<SaveLoadManager>
             return false;
         }
 
-        if (ES3.DirectoryExists(slotManager.slotDirectory) &&
-            ES3.GetFiles(slotManager.slotDirectory).Count(file =>
-                file.EndsWith(slotManager.slotExtension, StringComparison.OrdinalIgnoreCase)) >= MaxSaveSlots)
-            return false;
+        if (ES3.DirectoryExists(slotManager.slotDirectory))
+        {
+            var saveFiles = ES3.GetFiles(slotManager.slotDirectory)
+                .Where(file => file.EndsWith(slotManager.slotExtension, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            while (saveFiles.Count >= MaxSaveSlots)
+            {
+                var oldestSave = saveFiles
+                    .OrderBy(GetLastSavedAt)
+                    .First();
+                var oldestSavePath = slotManager.slotDirectory + oldestSave;
+
+                ES3.DeleteFile(oldestSavePath, new ES3Settings(ES3.Location.Cache));
+                ES3.DeleteFile(oldestSavePath, new ES3Settings(ES3.Location.File));
+                Debug.Log($"Deleted the oldest save slot to make room for a new game: {oldestSavePath}", this);
+                saveFiles.Remove(oldestSave);
+            }
+        }
 
         var slotName = DateTime.Now.ToString("yyyyMMdd_HHmmss");
         var baseName = slotName;
@@ -92,7 +111,28 @@ public class SaveLoadManager : Singleton<SaveLoadManager>
             OutfitManager.HeroOutfitSaveKey,
             OutfitManager.GetOutfitSaveId(startingHeroOutfit),
             CurrentSettings);
+        CurrentRunLeaderboard = RunLeaderboard.NoLoad;
         return true;
+    }
+
+    private DateTime GetLastSavedAt(string saveFile)
+    {
+        var settings = new ES3Settings(slotManager.slotDirectory + saveFile)
+        {
+            format = ES3.Format.JSON
+        };
+
+        try
+        {
+            if (ES3.KeyExists("LastSavedAt", settings))
+                return DateTime.FromBinary(ES3.Load<long>("LastSavedAt", settings));
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"Could not read the save timestamp for {saveFile}. Using the file timestamp instead. {exception.Message}", this);
+        }
+
+        return ES3.GetTimestamp(slotManager.slotDirectory + saveFile).ToLocalTime();
     }
 
     public void Save()
@@ -144,10 +184,20 @@ public class SaveLoadManager : Singleton<SaveLoadManager>
         if (TutorialManager.Instance != null)
             TutorialManager.Instance.BeginLoadingSeenTutorials();
 
-        await LoadingSceneManager.Instance.LoadScene(
-            sceneName,
-            true);
-
+        // Gameplay can resume before the transition's final delay finishes.
+        var previousScene = SceneManager.GetActiveScene();
+        var previousCategory = CurrentRunLeaderboard;
+        CurrentRunLeaderboard = RunLeaderboard.Loaded;
+        try
+        {
+            await LoadingSceneManager.Instance.LoadScene(sceneName, true);
+        }
+        catch
+        {
+            if (SceneManager.GetActiveScene() == previousScene)
+                CurrentRunLeaderboard = previousCategory;
+            throw;
+        }
         if (HordeManager.Instance != null && ES3.KeyExists("CurrentNight", settings))
             HordeManager.Instance.currentHorde = ES3.Load<int>("CurrentNight", settings);
 
@@ -165,6 +215,9 @@ public class SaveLoadManager : Singleton<SaveLoadManager>
 
         if (Player.Instance != null && Player.Instance.PlayerAttack != null)
             Player.Instance.PlayerAttack.RecalculateDamage();
+
+        if (sceneName == "Base_Demo")
+            StartMapTutorialBootstrap.ShowVillageArrivalIfNeeded();
     }
 
     private static int GetLoadPriority(ISaveable saveable)

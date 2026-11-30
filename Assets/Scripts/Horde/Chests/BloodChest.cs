@@ -85,7 +85,7 @@ public class BloodChest : MonoBehaviour, IChestUnlockCondition
         if (text != null)
         {
             text.text =
-                "Pay in blood";
+                LocalizationManager.Instance?.Translate("Pay in blood") ?? "Pay in blood";
         }
     }
 

@@ -20,8 +20,31 @@ public class LootDropper : MonoBehaviour
     [SerializeField]
     private LayerMask dropItemMask;
 
+    [Header("Bonus drops")]
+    [SerializeField] private GameObject potion;
+    [SerializeField] private GameObject coin;
+    [SerializeField] private Vector2Int coinRange = new(4, 7);
+    [SerializeField] private GameObject[] equipment;
+    [SerializeField] private GameObject crystal;
+
     public void DropItems()
     {
+        if (coin != null)
+        {
+            int coins = Random.Range(coinRange.x, coinRange.y + 1);
+            for (int i = 0; i < coins; i++) SpawnItem(coin);
+        }
+        if (potion != null) SpawnItem(potion);
+        if (equipment != null && equipment.Length > 0)
+        {
+            SpawnItem(equipment[Random.Range(0, equipment.Length)]);
+            if (crystal != null && Random.value < 0.25f)
+            {
+                int amount = Random.Range(2, 4);
+                for (int i = 0; i < amount; i++) SpawnItem(crystal);
+            }
+        }
+
         if (itemPool == null)
             return;
 

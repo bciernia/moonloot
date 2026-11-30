@@ -44,6 +44,7 @@ public class PlayerStatsSO : ScriptableObject
     private Dictionary<BonusType, float> _tavernBonuses = new();
     private Dictionary<BonusType, float> _tavernFlatBonuses = new();
     private Dictionary<BonusType, float> _temporaryBonuses = new();
+    private readonly Dictionary<BonusType, float> _pickupBonuses = new();
     private Dictionary<BonusType, float> _temporaryFlatBonuses = new();
     private Dictionary<BonusType, float> _runBonuses = new();
     private Dictionary<BonusType, float> _runFlatBonuses = new();
@@ -211,8 +212,7 @@ public class PlayerStatsSO : ScriptableObject
         if (_tavernBonuses.TryGetValue(type, out var tavern))
             total += tavern;
 
-        if (_temporaryBonuses.TryGetValue(type, out var temporary))
-            total += temporary;
+        total += GetTemporaryPercent(type);
 
         if (_runBonuses.TryGetValue(type, out var run))
             total += run;
@@ -268,7 +268,7 @@ public class PlayerStatsSO : ScriptableObject
         total += _eqBonuses.GetValueOrDefault(type, 0f);
         total += _levelBonuses.GetValueOrDefault(type, 0f);
         total += _tavernBonuses.GetValueOrDefault(type, 0f);
-        total += _temporaryBonuses.GetValueOrDefault(type, 0f);
+        total += GetTemporaryPercent(type);
         total += _runBonuses.GetValueOrDefault(type, 0f);
         total += _runFoodBonuses.GetValueOrDefault(type, 0f);
 
@@ -415,8 +415,25 @@ public class PlayerStatsSO : ScriptableObject
         _temporaryFlatBonuses.Remove(type);
     }
 
+    public void SetPickupBonus(BonusType type, float percent)
+    {
+        if (percent <= 0f)
+            _pickupBonuses.Remove(type);
+        else
+            _pickupBonuses[type] = percent / 100f;
+    }
+
+    private float GetTemporaryPercent(BonusType type)
+    {
+        var potion = _temporaryBonuses.GetValueOrDefault(type, 0f);
+        if (!_pickupBonuses.TryGetValue(type, out var pickup))
+            return potion;
+        return potion < 0f ? potion + pickup : Mathf.Max(potion, pickup);
+    }
+
     public void ResetTemporaryBonuses()
     {
+        _pickupBonuses.Clear();
         _temporaryBonuses.Clear();
         _temporaryFlatBonuses.Clear();
     }

@@ -5,7 +5,7 @@ public class HordeChestInteraction : MonoBehaviour, IInteractable
 {
     [SerializeField] public string interactionText;
     
-    private InventoryRuntime _chestInventory;
+    private bool _opened;
     private ShakeOnHit _shakeOnHit;
 
     private void Awake()
@@ -69,6 +69,10 @@ public class HordeChestInteraction : MonoBehaviour, IInteractable
     
     public void OpenChest()
     {
+        if (_opened) return;
+        _opened = true;
+        FindFirstObjectByType<InteractionManager>()?.UnregisterInteractable(this);
+
         var lootDropper =
             GetComponent<LootDropper>();
 

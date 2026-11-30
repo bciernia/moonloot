@@ -33,6 +33,7 @@ public sealed class LocalizationManager : MonoBehaviour
         public string Source;
         public string LastApplied;
         public string[] LanguageOverrides;
+        public bool IsLiteral;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -126,6 +127,7 @@ public sealed class LocalizationManager : MonoBehaviour
             _textStates.Add(text, state);
         }
 
+        state.IsLiteral = false;
         state.Source = source ?? string.Empty;
         state.LanguageOverrides = null;
         state.LastApplied = Translate(state.Source);
@@ -143,10 +145,19 @@ public sealed class LocalizationManager : MonoBehaviour
             _textStates.Add(text, state);
         }
 
+        state.IsLiteral = false;
         state.Source = source ?? string.Empty;
         state.LanguageOverrides = languageOverrides;
         state.LastApplied = GetLocalizedStateText(state);
         text.text = state.LastApplied;
+    }
+
+    public void SetLiteralText(TMP_Text text, string value)
+    {
+        if (!_textStates.TryGetValue(text, out var state))
+            _textStates.Add(text, state = new TextState());
+        state.IsLiteral = true;
+        state.Source = state.LastApplied = text.text = value;
     }
 
     public void SetTutorialLocalizedText(TMP_Text text, string key, string fallback)
@@ -321,6 +332,8 @@ public sealed class LocalizationManager : MonoBehaviour
 
     private string GetLocalizedStateText(TextState state)
     {
+        if (state.IsLiteral)
+            return state.Source;
         if (state.LanguageOverrides != null && (int)CurrentLanguage < state.LanguageOverrides.Length)
         {
             var localized = state.LanguageOverrides[(int)CurrentLanguage];
@@ -385,10 +398,43 @@ public sealed class LocalizationManager : MonoBehaviour
     private static Dictionary<string, string[]> BuildTranslations()
     {
         var result = new Dictionary<string, string[]>(System.StringComparer.Ordinal);
+        Add(result, "Najlepsze wyniki", "High scores", "Meilleurs scores", "Mejores puntuaciones", "Punteggi migliori", "Bestenliste", "Лучшие результаты", "Melhores pontuações");
+        Add(result, "Bez wczytywania", "Without loading", "Sans chargement", "Sin cargar partida", "Senza caricare", "Ohne Neuladen", "Без загрузки", "Sem carregar");
+        Add(result, "Po wczytaniu", "From a save", "Partie reprise", "Partida reanudada", "Partita ripresa", "Aus Spielstand", "Из сохранения", "De um jogo salvo");
+        Add(result, "Ranking", "Leaderboard", "Classement", "Clasificación", "Classifica", "Rangliste", "Рейтинг", "Classificação");
+        Add(result, "Dołącz do Discorda", "Join Discord", "Rejoindre le Discord", "Unirse a Discord", "Unisciti a Discord", "Discord beitreten", "Вступить в Discord", "Entrar no Discord");
+        Add(result, "Ukryj ranking", "Hide leaderboard", "Masquer le classement", "Ocultar clasificación", "Nascondi classifica", "Rangliste ausblenden", "Скрыть рейтинг", "Ocultar classificação");
+        Add(result, "Punkty", "Points", "Points", "Puntos", "Punti", "Punkte", "Очки", "Pontos");
+        Add(result, "Pobieranie wyników…", "Loading scores…", "Chargement des scores…", "Cargando puntuaciones…", "Caricamento punteggi…", "Bestenliste wird geladen…", "Загрузка результатов…", "Carregando pontuações…");
+        Add(result, "Brak połączenia ze Steam", "Steam is offline", "Steam est hors ligne", "Steam está sin conexión", "Steam è offline", "Steam ist offline", "Steam не в сети", "Steam está offline");
+        Add(result, "Brak wyników", "No scores yet", "Aucun score pour le moment", "Aún no hay puntuaciones", "Nessun punteggio", "Noch keine Einträge", "Пока нет результатов", "Ainda não há pontuações");
+        Add(result, "Wyniki są niedostępne", "Scores unavailable", "Scores indisponibles", "Puntuaciones no disponibles", "Punteggi non disponibili", "Bestenliste nicht verfügbar", "Результаты недоступны", "Pontuações indisponíveis");
+        Add(result, "Ukończ wyprawę, by wejść do rankingu", "Finish a run to join the ranking", "Terminez une partie pour être classé", "Termina una partida para entrar en la clasificación", "Completa una partita per entrare in classifica", "Beende einen Lauf, um in die Rangliste zu kommen", "Завершите забег, чтобы попасть в рейтинг", "Conclua uma partida para entrar no ranking");
+        Add(result, "PRZYSPIESZENIE", "SPEED UP", "VITESSE ACCRUE", "MÁS VELOCIDAD", "PIÙ VELOCITÀ", "MEHR TEMPO", "УСКОРЕНИЕ", "MAIS VELOCIDADE");
+        Add(result, "SZYBSZE ATAKI", "FASTER ATTACKS", "ATTAQUES RAPIDES", "ATAQUES RÁPIDOS", "ATTACCHI RAPIDI", "SCHNELLERE ANGRIFFE", "БЫСТРЫЕ АТАКИ", "ATAQUES RÁPIDOS");
+        Add(result, "WIĘCEJ OBRAŻEŃ", "MORE DAMAGE", "DÉGÂTS ACCRUS", "MÁS DAÑO", "PIÙ DANNI", "MEHR SCHADEN", "БОЛЬШЕ УРОНА", "MAIS DANO");
+        Add(result, "REGENERACJA", "REGENERATION", "RÉGÉNÉRATION", "REGENERACIÓN", "RIGENERAZIONE", "REGENERATION", "РЕГЕНЕРАЦИЯ", "REGENERAÇÃO");
+        Add(result, "TARCZA", "SHIELD", "BOUCLIER", "ESCUDO", "SCUDO", "SCHILD", "ЩИТ", "ESCUDO");
+        Add(result, "Leśny Wiatr", "Forest Wind", "Vent de la forêt", "Viento del bosque", "Vento della foresta", "Waldwind", "Лесной ветер", "Vento da floresta");
+        Add(result, "Księżycowy Kieł", "Moonfang", "Croc lunaire", "Colmillo lunar", "Zanna lunare", "Mondzahn", "Лунный клык", "Presa lunar");
+        Add(result, "Przez {duration} s twoje ataki zadają o {value}% więcej obrażeń.", "Your attacks deal {value}% more damage for {duration} s.", "Vos attaques infligent {value} % de dégâts supplémentaires pendant {duration} s.", "Tus ataques infligen un {value}% más de daño durante {duration} s.", "I tuoi attacchi infliggono il {value}% di danni in più per {duration} s.", "Deine Angriffe verursachen {duration} s lang {value} % mehr Schaden.", "Атаки наносят на {value}% больше урона в течение {duration} с.", "Seus ataques causam {value}% a mais de dano por {duration} s.");
+        Add(result, "Szybkie Dłonie", "Quick Hands", "Mains agiles", "Manos veloces", "Mani rapide", "Flinke Hände", "Быстрые руки", "Mãos rápidas");
+        Add(result, "Przez {duration} s czas między atakami bronią jest krótszy o {value}%.", "Weapon attack cooldown is reduced by {value}% for {duration} s.", "Le délai entre les attaques de votre arme diminue de {value} % pendant {duration} s.", "El tiempo entre ataques con armas se reduce un {value}% durante {duration} s.", "Il tempo tra gli attacchi con l’arma si riduce del {value}% per {duration} s.", "Die Zeit zwischen Waffenangriffen ist {duration} s lang um {value} % verkürzt.", "Интервал между атаками оружием сокращается на {value}% на {duration} с.", "O intervalo entre ataques com armas diminui em {value}% por {duration} s.");
+        Add(result, "Kwiat Uzdrowienia", "Healing Bloom", "Fleur de guérison", "Flor curativa", "Fiore curativo", "Heilblüte", "Целебный цветок", "Flor curativa");
+        Add(result, "Odzyskujesz {value} HP co sekundę przez {duration} s.", "Restore {value} HP per second for {duration} s.", "Récupérez {value} PV par seconde pendant {duration} s.", "Recuperas {value} PS por segundo durante {duration} s.", "Recuperi {value} PS al secondo per {duration} s.", "Du regenerierst {duration} s lang {value} LP pro Sekunde.", "Восстанавливает {value} ед. здоровья в секунду в течение {duration} с.", "Recupere {value} PV por segundo durante {duration} s.");
+        Add(result, "Osłona Aulli", "Aulla's Ward", "Égide d’Aulla", "Protección de Aulla", "Egida di Aulla", "Aullas Schutz", "Покров Ауллы", "Proteção de Aulla");
+        Add(result, "Tarcza pochłania do {value} pkt obrażeń. Wygasa po {duration} s.", "Absorb up to {value} damage. The shield expires after {duration} s.", "Absorbe jusqu’à {value} points de dégâts. Le bouclier expire après {duration} s.", "Absorbe hasta {value} puntos de daño. El escudo desaparece tras {duration} s.", "Assorbe fino a {value} danni. Lo scudo svanisce dopo {duration} s.", "Absorbiert bis zu {value} Schaden. Der Schild erlischt nach {duration} s.", "Поглощает до {value} ед. урона. Щит исчезает через {duration} с.", "Absorve até {value} pontos de dano. O escudo desaparece após {duration} s.");
+        Add(result, "Od razu zyskujesz +{value}% do szybkości ruchu. Bonus stopniowo zanika przez {duration} s.", "Gain {value}% movement speed instantly. The bonus fades over {duration} s.", "Votre vitesse de déplacement augmente immédiatement de {value} %. Le bonus diminue progressivement pendant {duration} s.", "Tu velocidad de movimiento aumenta un {value}% al instante. La bonificación disminuye gradualmente durante {duration} s.", "La velocità di movimento aumenta subito del {value}%. Il bonus svanisce gradualmente in {duration} s.", "Dein Bewegungstempo steigt sofort um {value} %. Der Bonus klingt innerhalb von {duration} s ab.", "Скорость передвижения сразу повышается на {value}%. Бонус постепенно исчезает за {duration} с.", "Sua velocidade de movimento aumenta em {value}% imediatamente. O bônus diminui ao longo de {duration} s.");
+        Add(result, "Poruszasz się o 20% szybciej przez 10 sekund.", "Move 20% faster for 10 seconds.", "Déplacez-vous 20 % plus vite pendant 10 secondes.", "Muévete un 20 % más rápido durante 10 segundos.", "Muoviti il 20% più velocemente per 10 secondi.", "Du bewegst dich 10 Sekunden lang 20 % schneller.", "Скорость передвижения повышается на 20 % на 10 секунд.", "Mova-se 20% mais rápido por 10 segundos.");
         Add(result, "Osiągnięto limit zapisów. Usuń zapis, aby rozpocząć nową grę.", "Save limit reached. Delete a save before starting a new game.", "Limite de sauvegardes atteinte. Supprime une sauvegarde avant de commencer une nouvelle partie.", "Límite de partidas alcanzado. Elimina una partida antes de comenzar una nueva.", "Limite di salvataggi raggiunto. Elimina un salvataggio prima di iniziare una nuova partita.", "Speicherlimit erreicht. Lösche einen Spielstand, bevor du ein neues Spiel beginnst.", "Достигнут предел сохранений. Удалите сохранение перед началом новой игры.", "Limite de salvamentos atingido. Exclua um salvamento antes de iniciar um novo jogo.");
         Add(result, "Graj", "Play", "Jouer", "Jugar", "Gioca", "Spielen", "Играть");
         Add(result, "Wczytaj", "Load", "Charger", "Cargar", "Carica", "Laden", "Загрузить");
-        Add(result, "Opcje", "Options", "Options", "Opciones", "Opzioni", "Optionen", "Настройки");
+        Add(result, "Opcje", "Options", "Options", "Opciones", "Opzioni", "Optionen", "Настройки", "Opções");
+        Add(result, "Walka i ruch", "Combat & movement", "Combat et déplacements", "Combate y movimiento", "Combattimento e movimento", "Kampf und Bewegung", "Бой и движение", "Combate e movimento");
+        Add(result, "Umiejętności i przedmioty", "Skills & items", "Compétences et objets", "Habilidades y objetos", "Abilità e oggetti", "Fähigkeiten und Gegenstände", "Умения и предметы", "Habilidades e itens");
+        Add(result, "Ustawienia ogólne", "General settings", "Réglages généraux", "Ajustes generales", "Impostazioni generali", "Allgemeine Einstellungen", "Общие настройки", "Configurações gerais");
+        Add(result, "Rozdzielczość", "Resolution", "Résolution", "Resolución", "Risoluzione", "Auflösung", "Разрешение", "Resolução");
+        Add(result, "Skróty do menu", "Menu shortcuts", "Raccourcis des menus", "Atajos de menú", "Scorciatoie dei menu", "Menükürzel", "Клавиши меню", "Atalhos de menu");
         Add(result, "KUP ({0} kryształów Aulli)", "BUY ({0} Aulla Crystals)", "ACHETER ({0} cristaux d’Aulla)", "COMPRAR ({0} cristales de Aulla)", "ACQUISTA ({0} cristalli di Aulla)", "KAUFEN ({0} Aulla-Kristalle)", "КУПИТЬ ({0} кристаллов Ауллы)");
         Add(result, "Nie masz wystarczającej liczby kryształów Aulli.", "You don't have enough Aulla Crystals.", "Vous n’avez pas assez de cristaux d’Aulla.", "No tienes suficientes cristales de Aulla.", "Non hai abbastanza cristalli di Aulla.", "Du hast nicht genug Aulla-Kristalle.", "Недостаточно кристаллов Ауллы.");
         Add(result, "Odblokowano umiejętność", "Skill unlocked", "Compétence débloquée", "Habilidad desbloqueada", "Abilità sbloccata", "Fertigkeit freigeschaltet", "Навык разблокирован");
@@ -406,9 +452,9 @@ public sealed class LocalizationManager : MonoBehaviour
         Add(result, "Specjalne podziękowania dla wszystkich wspierających ten projekt!", "Special thanks to everyone supporting this project!", "Un grand merci à toutes les personnes qui soutiennent ce projet !", "¡Gracias a todas las personas que apoyan este proyecto!", "Un ringraziamento speciale a chiunque sostenga questo progetto!", "Ein besonderer Dank an alle, die dieses Projekt unterstützen!", "Особая благодарность всем, кто поддерживает этот проект!");
         Add(result, "Specjalne podziękowania dla wszystkich wspierających ten projekt!", "Special thanks to all everyone supporting this project!", "Un grand merci à toutes les personnes qui soutiennent ce projet !", "¡Gracias a todas las personas que apoyan este proyecto!", "Un ringraziamento speciale a chiunque sostenga questo progetto!", "Ein besonderer Dank an alle, die dieses Projekt unterstützen!", "Особая благодарность всем, кто поддерживает этот проект!");
         Add(result, "Naciśnij ESC, aby wrócić do menu głównego", "Press ESC to get back to Main Menu", "Appuyez sur ÉCHAP pour revenir au menu principal", "Pulsa ESC para volver al menú principal", "Premi ESC per tornare al menu principale", "Drücke ESC, um zum Hauptmenü zurückzukehren", "Нажмите ESC, чтобы вернуться в главное меню");
-        Add(result, "Powrót", "Return", "Retour", "Volver", "Indietro", "Zurück", "Назад");
+        Add(result, "Powrót", "Return", "Retour", "Volver", "Indietro", "Zurück", "Назад", "Voltar");
         Add(result, "Wróć", "Back", "Retour", "Atrás", "Indietro", "Zurück", "Назад");
-        Add(result, "Start", "Start", "Commencer", "Empezar", "Inizia", "Starten", "Начать");
+        Add(result, "Start", "Start", "Commencer", "Empezar", "Inizia", "Starten", "Начать", "Começar");
         Add(result, "Kontynuuj", "Continue", "Continuer", "Continuar", "Continua", "Weiter", "Продолжить");
         Add(result, "Nowa gra", "New Game", "Nouvelle partie", "Nueva partida", "Nuova partita", "Neues Spiel", "Новая игра");
         Add(result, "Ustawienia", "Settings", "Paramètres", "Ajustes", "Impostazioni", "Einstellungen", "Настройки");
@@ -447,15 +493,30 @@ public sealed class LocalizationManager : MonoBehaviour
         Add(result, "Obrona", "Defense", "Défense", "Defensa", "Difesa", "Verteidigung", "Защита");
         Add(result, "Nagrody", "Rewards", "Récompenses", "Recompensas", "Ricompense", "Belohnungen", "Награды");
         Add(result, "Wyniki nocy", "Night results", "Résultats de la nuit", "Resultados de la noche", "Risultati della notte", "Nachtergebnisse", "Итоги ночи");
-        Add(result, "Summary", "Night summary", "Bilan de la nuit", "Resumen de la noche", "Riepilogo della notte", "Nachtübersicht", "Итоги ночи");
+        Add(result, "Podsumowanie nocy", "Night summary", "Bilan de la nuit", "Resumen de la noche", "Riepilogo della notte", "Nachtübersicht", "Обзор ночи", "Resumo da noite");
+        result["Summary"] = result["Night summary"];
         Add(result, "Wróć do wioski", "Return to village", "Retourner au village", "Volver a la aldea", "Torna al villaggio", "Zurück ins Dorf", "Вернуться в деревню");
         Add(result, "Noc przetrwana!", "Night survived!", "Nuit survécue !", "¡Noche superada!", "Notte superata!", "Nacht überlebt!", "Ночь пережита!");
         Add(result, "Zadane obrażenia", "Dealt damage", "Dégâts infligés", "Daño infligido", "Danni inflitti", "Verursachter Schaden", "Нанесённый урон");
-        Add(result, "Zebrane złoto", "Earned gold", "Or gagné", "Oro obtenido", "Oro ottenuto", "Erhaltenes Gold", "Получено золота");
+        Add(result, "Zebrane złoto", "Earned gold", "Or gagné", "Oro obtenido", "Oro ottenuto", "Erhaltenes Gold", "Получено золота", "Ouro obtido");
         Add(result, "Pokonani zwykli przeciwnicy", "Defeated minions", "Ennemis vaincus", "Enemigos derrotados", "Nemici sconfitti", "Besiegte Gegner", "Побеждено обычных врагов");
         Add(result, "Pokonani elitarni przeciwnicy", "Defeated elites", "Élites vaincues", "Élites derrotadas", "Élite sconfitti", "Besiegte Elitegegner", "Побеждено элитных врагов");
         Add(result, "Pokonani bossowie", "Defeated bosses", "Boss vaincus", "Jefes derrotados", "Boss sconfitti", "Besiegte Bosse", "Побеждено боссов");
-        Add(result, "Przebyty dystans", "Distance traveled", "Distance parcourue", "Distancia recorrida", "Distanza percorsa", "Zurückgelegte Strecke", "Пройденное расстояние");
+        Add(result, "Przebyty dystans", "Distance traveled", "Distance parcourue", "Distancia recorrida", "Distanza percorsa", "Zurückgelegte Strecke", "Пройденное расстояние", "Distância percorrida");
+        Add(result, "Kronika wyprawy", "Adventure summary", "Chronique de l’aventure", "Crónica de la aventura", "Cronaca dell’avventura", "Chronik des Abenteuers", "Хроника приключения", "Crônica da aventura");
+        Add(result, "Czas gry", "Time played", "Temps de jeu", "Tiempo de juego", "Tempo di gioco", "Spielzeit", "Время игры", "Tempo de jogo");
+        Add(result, "Przetrwane noce", "Nights survived", "Nuits survécues", "Noches superadas", "Notti superate", "Überstandene Nächte", "Пережито ночей", "Noites sobrevividas");
+        Add(result, "Poziom bohatera", "Hero level", "Niveau du héros", "Nivel del héroe", "Livello dell’eroe", "Heldenstufe", "Уровень героя", "Nível do herói");
+        Add(result, "Pokonani przeciwnicy", "Enemies defeated", "Total des ennemis vaincus", "Total de enemigos derrotados", "Totale nemici sconfitti", "Besiegte Feinde insgesamt", "Всего побеждено врагов", "Total de inimigos derrotados");
+        Add(result, "Zwykli przeciwnicy", "Regular enemies", "Ennemis ordinaires", "Enemigos normales", "Nemici comuni", "Normale Gegner", "Обычные враги", "Inimigos comuns");
+        Add(result, "Elity", "Elites", "Élites", "Élites", "Élite", "Elitegegner", "Элитные враги", "Elites");
+        Add(result, "Bossowie", "Bosses", "Boss", "Jefes", "Boss", "Bosse", "Боссы", "Chefes");
+        Add(result, "Obrażenia z trafień", "Direct hit damage", "Dégâts des coups directs", "Daño por impactos directos", "Danni da colpi diretti", "Direkter Trefferschaden", "Урон прямыми попаданиями", "Dano por acertos diretos");
+        Add(result, "Utracone HP", "Health lost", "PV perdus", "Salud perdida", "Salute persa", "Verlorene Lebenspunkte", "Потеряно здоровья", "Vida perdida");
+        Add(result, "Zebrane kryształy Aulli", "Aulla crystals collected", "Cristaux d’Aulla récoltés", "Cristales de Aulla obtenidos", "Cristalli di Aulla raccolti", "Gesammelte Aulla-Kristalle", "Собрано кристаллов Ауллы", "Cristais de Aulla coletados");
+        Add(result, "Zebrane kryształy Udrosa", "Udros crystals collected", "Cristaux d’Udros récoltés", "Cristales de Udros obtenidos", "Cristalli di Udros raccolti", "Gesammelte Udros-Kristalle", "Собрано кристаллов Удроса", "Cristais de Udros coletados");
+        Add(result, "Uratowani mieszkańcy", "Villagers rescued", "Villageois sauvés", "Aldeanos rescatados", "Abitanti salvati", "Gerettete Dorfbewohner", "Спасено жителей", "Moradores resgatados");
+        Add(result, "Oddane zadania", "Quests turned in", "Quêtes rendues", "Misiones entregadas", "Missioni consegnate", "Abgegebene Quests", "Сдано заданий", "Missões entregues");
         Add(result, "Nie udało ci się znaleźć wieśniaka.", "You did not find the peasant.", "Tu n'as pas trouvé le paysan.", "No encontraste al campesino.", "Non hai trovato il contadino.", "Du hast den Bauern nicht gefunden.", "Ты не нашёл крестьянина.");
         Add(result, "Uratowano nowego wieśniaka!", "New villager saved!", "Un nouvel habitant a été sauvé !", "¡Has salvado a un nuevo aldeano!", "Hai salvato un nuovo abitante!", "Ein neuer Dorfbewohner wurde gerettet!", "Спасён новый житель!");
         Add(result, "Uratowano ", "Saved ", "Sauvé : ", "Salvado: ", "Salvato: ", "Gerettet: ", "Спасён: ");
@@ -504,7 +565,7 @@ public sealed class LocalizationManager : MonoBehaviour
         Add(result, "Brak złota", "Not enough gold", "Pas assez d'or", "No tienes suficiente oro", "Oro insufficiente", "Nicht genug Gold", "Недостаточно золота");
         Add(result, "Naciśnij, aby kontynuować", "Press to continue", "Appuyez pour continuer", "Pulsa para continuar", "Premi per continuare", "Zum Fortfahren drücken", "Нажмите, чтобы продолжить");
         Add(result, "Naciśnij, aby interaktować", "Press to interact", "Appuyez pour interagir", "Pulsa para interactuar", "Premi per interagire", "Zum Interagieren drücken", "Нажмите для взаимодействия");
-        Add(result, "Wybierz bohatera", "Choose a hero", "Choisissez un héros", "Elige un héroe", "Scegli un eroe", "Wähle einen Helden", "Выберите героя");
+        Add(result, "Wybierz bohatera", "Choose a hero", "Choisissez un héros", "Elige un héroe", "Scegli un eroe", "Wähle einen Helden", "Выберите героя", "Escolha um herói");
         Add(result, "Wiedza Aulli", "Aulla's Knowledge", "Le savoir d'Aulla", "El conocimiento de Aulla", "La conoscenza di Aulla", "Aullas Wissen", "Знания Ауллы");
         Add(result, "Znajdź portal", "Find the portal", "Trouve le portail", "Encuentra el portal", "Trova il portale", "Finde das Portal", "Найди портал");
         Add(result, "Biegłeś nocą przez las w poszukiwaniu schronienia, niestety potwory zdążyły cię dogonić. Znajdź kryształy Aulli, żeby dowiedzieć się, gdzie jest najbliższa wioska.", "You ran through the forest at night looking for shelter, but the monsters caught up with you. Find Aulla's crystals to learn where the nearest village is.", "Tu as couru dans la forêt pendant la nuit à la recherche d'un abri, mais les monstres t'ont rattrapé. Trouve les cristaux d'Aulla pour découvrir où se trouve le village le plus proche.", "Corriste por el bosque de noche buscando refugio, pero los monstruos te alcanzaron. Encuentra los cristales de Aulla para averiguar dónde está la aldea más cercana.", "Hai corso nella foresta di notte in cerca di riparo, ma i mostri ti hanno raggiunto. Trova i cristalli di Aulla per scoprire dove si trova il villaggio più vicino.", "Du bist nachts auf der Suche nach einem Unterschlupf durch den Wald gerannt, doch die Monster haben dich eingeholt. Finde Aullas Kristalle, um herauszufinden, wo das nächste Dorf liegt.", "Ночью ты бежал через лес в поисках укрытия, но монстры настигли тебя. Найди кристаллы Ауллы, чтобы узнать, где находится ближайшая деревня.");
@@ -535,7 +596,132 @@ public sealed class LocalizationManager : MonoBehaviour
         Add(result, "Odblokowane", "Unlocked", "Débloqué", "Desbloqueado", "Sbloccato", "Freigeschaltet", "Разблокировано");
         AddItemTranslations(result);
         AddQuestTranslations(result);
+        AddTavernAndMissingUiTranslations(result);
         return result;
+    }
+
+    private static void AddTavernAndMissingUiTranslations(Dictionary<string, string[]> result)
+    {
+        Add(result, "Zbieracze", "Scavenger", "Récupérateurs", "Recolectores", "Raccoglitori", "Sammler", "Сборщики", "Catadores");
+        Add(result, "Ulepsz pokój Zbieraczy, aby otrzymywać dodatkowe Lunary po każdej nocy. Każde ulepszenie zwiększa wypłatę.", "Upgrade the Scavenger room to earn extra Lunars after each night. Each upgrade increases the payout.", "Améliore la salle des récupérateurs pour gagner des Lunars supplémentaires après chaque nuit. Chaque amélioration augmente le gain.", "Mejora la sala de recolectores para obtener Lunars extra tras cada noche. Cada mejora aumenta la recompensa.", "Potenzia la stanza dei raccoglitori per ottenere Lunars extra dopo ogni notte. Ogni potenziamento aumenta la ricompensa.", "Verbessere den Sammlerraum, um nach jeder Nacht zusätzliche Lunars zu erhalten. Jede Verbesserung erhöht den Ertrag.", "Улучшай комнату сборщиков, чтобы получать дополнительные лунары после каждой ночи. Каждое улучшение увеличивает доход.", "Melhore a sala dos catadores para receber Lunars extras após cada noite. Cada melhoria aumenta o ganho.");
+        Add(result, "Zbieracze I", "Scavengers I", "Récupérateurs I", "Recolectores I", "Raccoglitori I", "Sammler I", "Сборщики I", "Catadores I");
+        Add(result, "Zbieracze II", "Scavengers II", "Récupérateurs II", "Recolectores II", "Raccoglitori II", "Sammler II", "Сборщики II", "Catadores II");
+        Add(result, "Zbieracze III", "Scavengers III", "Récupérateurs III", "Recolectores III", "Raccoglitori III", "Sammler III", "Сборщики III", "Catadores III");
+        Add(result, "Po każdej nocy: +10–19 Lunarów. Szybkość ruchu: +5%.", "After each night: +10–19 Lunars. Move speed: +5%.", "Après chaque nuit : +10 à 19 Lunars. Vitesse de déplacement : +5 %.", "Tras cada noche: +10–19 Lunars. Velocidad de movimiento: +5 %.", "Dopo ogni notte: +10–19 Lunars. Velocità di movimento: +5%.", "Nach jeder Nacht: +10–19 Lunars. Bewegungsgeschwindigkeit: +5 %.", "После каждой ночи: +10–19 лунаров. Скорость передвижения: +5 %.", "Após cada noite: +10–19 Lunars. Velocidade de movimento: +5%.");
+        Add(result, "Po każdej nocy: +10–19 Lunarów. Szybkość ruchu: +10%.", "After each night: +10–19 Lunars. Move speed: +10%.", "Après chaque nuit : +10 à 19 Lunars. Vitesse de déplacement : +10 %.", "Tras cada noche: +10–19 Lunars. Velocidad de movimiento: +10 %.", "Dopo ogni notte: +10–19 Lunars. Velocità di movimento: +10%.", "Nach jeder Nacht: +10–19 Lunars. Bewegungsgeschwindigkeit: +10 %.", "После каждой ночи: +10–19 лунаров. Скорость передвижения: +10 %.", "Após cada noite: +10–19 Lunars. Velocidade de movimento: +10%.");
+        Add(result, "Po każdej nocy: +10–19 Lunarów. Szybkość ruchu: +20%.", "After each night: +10–19 Lunars. Move speed: +20%.", "Après chaque nuit : +10 à 19 Lunars. Vitesse de déplacement : +20 %.", "Tras cada noche: +10–19 Lunars. Velocidad de movimiento: +20 %.", "Dopo ogni notte: +10–19 Lunars. Velocità di movimento: +20%.", "Nach jeder Nacht: +10–19 Lunars. Bewegungsgeschwindigkeit: +20 %.", "После каждой ночи: +10–19 лунаров. Скорость передвижения: +20 %.", "Após cada noite: +10–19 Lunars. Velocidade de movimento: +20%.");
+        Add(result, "Czy na pewno chcesz zbudować ten pokój?", "Are you sure you want to create this room?", "Voulez-vous vraiment construire cette pièce ?", "¿Seguro que quieres construir esta sala?", "Vuoi davvero costruire questa stanza?", "Möchtest du diesen Raum wirklich bauen?", "Вы уверены, что хотите построить эту комнату?", "Tem certeza de que deseja construir esta sala?");
+        Add(result, "Czy na pewno chcesz usunąć ten pokój?", "Are you sure you want to remove this room?", "Voulez-vous vraiment supprimer cette pièce ?", "¿Seguro que quieres eliminar esta sala?", "Vuoi davvero rimuovere questa stanza?", "Möchtest du diesen Raum wirklich entfernen?", "Вы уверены, что хотите удалить эту комнату?", "Tem certeza de que deseja remover esta sala?");
+        Add(result, "Koszt: {0} Lunarów ({1} posiadanych)\nWieśniacy: {2} dostępnych", "Cost: {0} Lunars ({1} owned)\nVillagers: {2} available", "Coût : {0} Lunars ({1} possédés)\nVillageois : {2} disponibles", "Coste: {0} Lunars ({1} disponibles)\nAldeanos: {2} disponibles", "Costo: {0} Lunars ({1} posseduti)\nAbitanti: {2} disponibili", "Kosten: {0} Lunars ({1} vorhanden)\nDorfbewohner: {2} verfügbar", "Стоимость: {0} лунаров (есть {1})\nЖители: {2} доступно", "Custo: {0} Lunars ({1} disponíveis)\nMoradores: {2} disponíveis");
+        Add(result, "Materiały: ", "Materials: ", "Matériaux : ", "Materiales: ", "Materiali: ", "Materialien: ", "Материалы: ", "Materiais: ");
+        Add(result, "Wróć do przeglądu", "Back to overview", "Retour à l'aperçu", "Volver al resumen", "Torna alla panoramica", "Zur Übersicht", "К обзору", "Voltar à visão geral");
+        Add(result, "Utwórz", "Create", "Créer", "Crear", "Crea", "Erstellen", "Создать", "Criar");
+        Add(result, "Dodaj nowy pokój", "Add new room", "Ajouter une pièce", "Añadir una sala", "Aggiungi stanza", "Neuen Raum hinzufügen", "Добавить комнату", "Adicionar nova sala");
+        Add(result, "Ulepsz pokój", "Upgrade room", "Améliorer la pièce", "Mejorar sala", "Potenzia stanza", "Raum verbessern", "Улучшить комнату", "Melhorar sala");
+        Add(result, "Usuń pokój", "Remove room", "Supprimer la pièce", "Eliminar sala", "Rimuovi stanza", "Raum entfernen", "Удалить комнату", "Remover sala");
+        Add(result, "Ulepsz", "Upgrade", "Améliorer", "Mejorar", "Potenzia", "Verbessern", "Улучшить", "Melhorar");
+        Add(result, "Przetrwane noce", "Survived nights", "Nuits survécues", "Noches sobrevividas", "Notti sopravvissute", "Überlebte Nächte", "Пережитые ночи", "Noites sobrevividas");
+        Add(result, "Upuść wszystko", "Drop all", "Tout jeter", "Soltar todo", "Lascia tutto", "Alles ablegen", "Выбросить всё", "Soltar tudo");
+        Add(result, "Następna fala za:", "Next wave in:", "Prochaine vague dans :", "Siguiente oleada en:", "Prossima ondata tra:", "Nächste Welle in:", "Следующая волна через:", "Próxima onda em:");
+        Add(result, "DOKĄD DZIŚ WYRUSZYSZ?", "WHERE ARE YOU GOING TODAY?", "OÙ PARS-TU AUJOURD'HUI ?", "¿A DÓNDE IRÁS HOY?", "DOVE ANDRAI OGGI?", "WOHIN GEHT ES HEUTE?", "КУДА ОТПРАВИШЬСЯ СЕГОДНЯ?", "PARA ONDE VOCÊ VAI HOJE?");
+        Add(result, "WYBIERZ ULEPSZENIE", "CHOOSE UPGRADE", "CHOISIS UNE AMÉLIORATION", "ELIGE UNA MEJORA", "SCEGLI UN POTENZIAMENTO", "VERBESSERUNG WÄHLEN", "ВЫБЕРИ УЛУЧШЕНИЕ", "ESCOLHA UMA MELHORIA");
+        Add(result, "USTAW JAKO DODATKOWĄ", "SET AS SECONDARY", "DÉFINIR EN SECONDAIRE", "ESTABLECER COMO SECUNDARIA", "IMPOSTA COME SECONDARIA", "ALS ZWEITWAFFE FESTLEGEN", "СДЕЛАТЬ ДОПОЛНИТЕЛЬНЫМ", "DEFINIR COMO SECUNDÁRIA");
+        Add(result, "Umiejętności", "Skills", "Compétences", "Habilidades", "Abilità", "Fertigkeiten", "Умения", "Habilidades");
+        Add(result, "Dziennik", "Journal", "Journal", "Diario", "Diario", "Tagebuch", "Журнал", "Diário");
+        Add(result, "ZAKOŃCZ NOC", "FINISH NIGHT", "TERMINER LA NUIT", "TERMINAR LA NOCHE", "TERMINA LA NOTTE", "NACHT BEENDEN", "ЗАВЕРШИТЬ НОЧЬ", "TERMINAR A NOITE");
+        Add(result, "Do menu głównego", "Go to main menu", "Menu principal", "Ir al menú principal", "Vai al menu principale", "Zum Hauptmenü", "В главное меню", "Ir para o menu principal");
+        Add(result, "ODBLOKUJ W ŚWIECIE", "UNLOCK IN WORLD", "DÉBLOQUER DANS LE MONDE", "DESBLOQUEAR EN EL MUNDO", "SBLOCCA NEL MONDO", "IN DER WELT FREISCHALTEN", "ОТКРОЙ В МИРЕ", "DESBLOQUEAR NO MUNDO");
+        Add(result, "CEL", "OBJECTIVE", "OBJECTIF", "OBJETIVO", "OBIETTIVO", "ZIEL", "ЦЕЛЬ", "OBJETIVO");
+        Add(result, "CELE", "OBJECTIVES", "OBJECTIFS", "OBJETIVOS", "OBIETTIVI", "ZIELE", "ЦЕЛИ", "OBJETIVOS");
+        Add(result, "LOKACJA", "LOCATION", "LIEU", "UBICACIÓN", "LUOGO", "ORT", "ЛОКАЦИЯ", "LOCALIZAÇÃO");
+        Add(result, "NAGRODA", "REWARD", "RÉCOMPENSE", "RECOMPENSA", "RICOMPENSA", "BELOHNUNG", "НАГРАДА", "RECOMPENSA");
+        Add(result, "Masz już taki typ pokoju.", "You already have this room type.", "Vous possédez déjà ce type de pièce.", "Ya tienes este tipo de sala.", "Hai già questo tipo di stanza.", "Diesen Raumtyp besitzt du bereits.", "У вас уже есть комната этого типа.", "Você já tem esse tipo de sala.");
+        Add(result, "Ten pokój jest zajęty.", "This room is occupied.", "Cette pièce est occupée.", "Esta sala está ocupada.", "Questa stanza è occupata.", "Dieser Raum ist belegt.", "Эта комната занята.", "Esta sala está ocupada.");
+        Add(result, "Nieprawidłowe miejsce na pokój.", "Invalid room slot.", "Emplacement de pièce invalide.", "Espacio de sala no válido.", "Posizione della stanza non valida.", "Ungültiger Raumplatz.", "Недопустимое место для комнаты.", "Espaço de sala inválido.");
+        Add(result, "Za mało Lunarów, aby odblokować ten pokój.", "Not enough lunars to unlock this room.", "Pas assez de Lunars pour débloquer cette pièce.", "No tienes suficientes Lunars para desbloquear esta sala.", "Lunars insufficienti per sbloccare questa stanza.", "Nicht genug Lunars, um diesen Raum freizuschalten.", "Недостаточно лунаров, чтобы открыть эту комнату.", "Lunars insuficientes para desbloquear esta sala.");
+        Add(result, "Potrzeba {0} wolnych pracowników.", "Need {0} free workers.", "Il faut {0} ouvriers libres.", "Se necesitan {0} trabajadores libres.", "Servono {0} lavoratori liberi.", "Es werden {0} freie Arbeiter benötigt.", "Нужно {0} свободных работников.", "São necessários {0} trabalhadores livres.");
+        Add(result, "Potrzeba {0} × {1} ({2}/{0}).", "Need {0} {1} ({2}/{0}).", "Il faut {0} × {1} ({2}/{0}).", "Se necesitan {0} × {1} ({2}/{0}).", "Servono {0} × {1} ({2}/{0}).", "Benötigt: {0} × {1} ({2}/{0}).", "Нужно: {0} × {1} ({2}/{0}).", "São necessários {0} × {1} ({2}/{0}).");
+        Add(result, "Za mało złota.", "Not enough gold.", "Pas assez d'or.", "No tienes suficiente oro.", "Oro insufficiente.", "Nicht genug Gold.", "Недостаточно золота.", "Ouro insuficiente.");
+        Add(result, "Za mało złota!", "Not enough gold!", "Pas assez d'or !", "¡No tienes suficiente oro!", "Oro insufficiente!", "Nicht genug Gold!", "Недостаточно золота!", "Ouro insuficiente!");
+        Add(result, "Brak dostępnych ulepszeń!", "No upgrades remaining!", "Aucune amélioration restante !", "¡No quedan mejoras!", "Nessun potenziamento rimasto!", "Keine Verbesserungen mehr verfügbar!", "Улучшений больше нет!", "Não há melhorias restantes!");
+        Add(result, "Odblokowano bohatera: {0}", "Hero unlocked: {0}", "Héros débloqué : {0}", "Héroe desbloqueado: {0}", "Eroe sbloccato: {0}", "Held freigeschaltet: {0}", "Герой разблокирован: {0}", "Herói desbloqueado: {0}");
+        Add(result, "Kowal", "Blacksmith", "Forgeron", "Herrero", "Fabbro", "Schmied", "Кузнец", "Ferreiro");
+        Add(result, "Alchemik", "Alchemist", "Alchimiste", "Alquimista", "Alchimista", "Alchemist", "Алхимик", "Alquimista");
+        Add(result, "Sala nauki", "Classroom", "Salle d'étude", "Aula", "Aula", "Klassenzimmer", "Учебная комната", "Sala de aula");
+        Add(result, "Sala bohaterów", "HeroRoom", "Salle des héros", "Sala de héroes", "Sala degli eroi", "Heldenraum", "Зал героев", "Sala dos heróis");
+        Add(result, "Kuchnia", "ChefsRoom", "Cuisine", "Cocina", "Cucina", "Küche", "Кухня", "Cozinha");
+        Add(result, "Jubiler", "JewerlyRoom", "Joaillerie", "Joyería", "Gioielleria", "Juwelier", "Ювелирная", "Joalheria");
+        Add(result, "Garbarnia", "LearherworkRoom", "Tannerie", "Curtiduría", "Conceria", "Gerberei", "Кожевенная мастерская", "Curtume");
+        Add(result, "Kupiec", "MerchantsRoom", "Marchand", "Mercader", "Mercante", "Händler", "Торговец", "Mercador");
+        Add(result, "Krawiec", "TailorRoom", "Tailleur", "Sastre", "Sarto", "Schneider", "Портной", "Alfaiate");
+        Add(result, "Zapisywanie", "SAVING", "SAUVEGARDE", "GUARDANDO", "SALVATAGGIO", "SPEICHERN", "СОХРАНЕНИЕ", "SALVANDO");
+        Add(result, "Nazwa zapisu", "Slot name", "Nom de la sauvegarde", "Nombre de partida", "Nome del salvataggio", "Spielstandname", "Имя сохранения", "Nome do save");
+        Add(result, "Usuń", "Delete", "Supprimer", "Eliminar", "Elimina", "Löschen", "Удалить", "Excluir");
+        Add(result, "Cofnij", "Undo", "Annuler", "Deshacer", "Annulla", "Rückgängig", "Отменить", "Desfazer");
+        Add(result, "Zapisz", "Save", "Sauvegarder", "Guardar", "Salva", "Speichern", "Сохранить", "Salvar");
+        Add(result, "Przywróć domyślne", "Reset all", "Tout réinitialiser", "Restablecer todo", "Reimposta tutto", "Alles zurücksetzen", "Сбросить всё", "Redefinir tudo");
+        Add(result, "Nadpisz", "Overwrite", "Écraser", "Sobrescribir", "Sovrascrivi", "Überschreiben", "Перезаписать", "Sobrescrever");
+        Add(result, "Nowy zapis...", "Create new slot...", "Nouvelle sauvegarde...", "Crear partida...", "Nuovo salvataggio...", "Neuen Spielstand erstellen...", "Новое сохранение...", "Criar novo save...");
+        Add(result, "Czy na pewno chcesz nadpisać ten zapis?", "Are you sure you wish to overwrite this slot?", "Voulez-vous vraiment écraser cette sauvegarde ?", "¿Seguro que quieres sobrescribir esta partida?", "Vuoi davvero sovrascrivere questo salvataggio?", "Möchtest du diesen Spielstand wirklich überschreiben?", "Вы уверены, что хотите перезаписать это сохранение?", "Tem certeza de que deseja sobrescrever este save?");
+        Add(result, "Ulepszono do maksimum!", "Fully upgraded!", "Amélioration maximale !", "¡Mejora máxima!", "Potenziamento massimo!", "Vollständig verbessert!", "Улучшено до предела!", "Totalmente melhorado!");
+        Add(result, "Opuść ulepszenia", "Leave upgrade", "Quitter les améliorations", "Salir de mejoras", "Esci dai potenziamenti", "Verbesserungen verlassen", "Выйти из улучшений", "Sair das melhorias");
+        Add(result, "Opuść", "Leave", "Quitter", "Salir", "Esci", "Verlassen", "Выйти", "Sair");
+        Add(result, "Cena", "Price", "Prix", "Precio", "Prezzo", "Preis", "Цена", "Preço");
+        Add(result, "Zginąłeś", "You died", "Tu es mort", "Has muerto", "Sei morto", "Du bist gestorben", "Вы погибли", "Você morreu");
+        Add(result, "Przypisany na stałe", "Always equipped", "Toujours équipé", "Siempre equipado", "Sempre equipaggiato", "Immer ausgerüstet", "Всегда экипировано", "Sempre equipado");
+        Add(result, "Zwycięstwo!", "You won", "Victoire !", "¡Has ganado!", "Hai vinto!", "Du hast gewonnen!", "Победа!", "Você venceu!");
+        Add(result, "Dziękujemy za grę!", "Thank you for playing!", "Merci d’avoir joué !", "¡Gracias por jugar!", "Grazie per aver giocato!", "Danke fürs Spielen!", "Спасибо за игру!", "Obrigado por jogar!");
+        Add(result, "Wpadnij na nasz Discord i opowiedz, jak poszła Twoja wyprawa!", "Join us on Discord and tell us how your run went!", "Rejoins-nous sur Discord et raconte-nous ton aventure !", "¡Únete a nuestro Discord y cuéntanos cómo te fue en la aventura!", "Raggiungici su Discord e raccontaci com’è andata la tua avventura!", "Komm auf unseren Discord-Server und erzähl uns, wie dein Abenteuer lief!", "Заходи к нам в Discord и расскажи, как прошло твоё приключение!", "Entre no nosso Discord e conte como foi sua aventura!");
+        Add(result, "Premierę pełnej wersji MOONLOOT planujemy na marzec lub kwiecień 2027 roku.", "We plan to release the full version of MOONLOOT in March or April 2027.", "Nous prévoyons de sortir la version complète de MOONLOOT en mars ou avril 2027.", "Planeamos lanzar la versión completa de MOONLOOT en marzo o abril de 2027.", "Contiamo di pubblicare la versione completa di MOONLOOT a marzo o aprile 2027.", "Wir planen, die Vollversion von MOONLOOT im März oder April 2027 zu veröffentlichen.", "Мы планируем выпустить полную версию MOONLOOT в марте или апреле 2027 года.", "Planejamos lançar a versão completa de MOONLOOT em março ou abril de 2027.");
+        Add(result, "Jeśli podobało Ci się demo, dodaj MOONLOOT do listy życzeń na Steamie. To dla nas duże wsparcie!", "If you enjoyed the demo, add MOONLOOT to your Steam wishlist. It really helps our team!", "Si la démo t’a plu, ajoute MOONLOOT à ta liste de souhaits sur Steam. C’est un vrai coup de pouce pour notre équipe !", "Si te gustó la demo, añade MOONLOOT a tu lista de deseados de Steam. ¡Así ayudas mucho a nuestro equipo!", "Se la demo ti è piaciuta, aggiungi MOONLOOT alla tua lista dei desideri su Steam. Per noi è un grande aiuto!", "Wenn dir die Demo gefallen hat, setz MOONLOOT auf deine Steam-Wunschliste. Damit hilfst du unserem Team sehr!", "Если тебе понравилась демоверсия, добавь MOONLOOT в список желаемого в Steam. Это очень поможет нашей команде!", "Se você curtiu a demo, adicione MOONLOOT à sua lista de desejos no Steam. Isso ajuda muito a nossa equipe!");
+        Add(result, "NIESKOŃCZONA FALA", "ENDLESS WAVE", "VAGUE SANS FIN", "OLEADA INFINITA", "ONDATA INFINITA", "ENDLOSE WELLE", "БЕСКОНЕЧНАЯ ВОЛНА", "ONDA INFINITA");
+        Add(result, "PRZYJMIJ ZADANIE", "TAKE THE TASK", "ACCEPTER LA QUÊTE", "ACEPTAR MISIÓN", "ACCETTA LA MISSIONE", "AUFTRAG ANNEHMEN", "ПРИНЯТЬ ЗАДАНИЕ", "ACEITAR MISSÃO");
+        Add(result, "Aktywuj obeliski", "Activate obelisks", "Active les obélisques", "Activa los obeliscos", "Attiva gli obelischi", "Aktiviere die Obelisken", "Активируй обелиски", "Ative os obeliscos");
+        Add(result, "Zapomniane wieże Ottona trzeba odnowić. Uruchom ich pradawny mechanizm.", "Otton's forgotten towers must be restored. Reactivate their ancient mechanism.", "Les tours oubliées d'Otton doivent être restaurées. Réactive leur ancien mécanisme.", "Hay que restaurar las torres olvidadas de Otton. Reactiva su antiguo mecanismo.", "Le torri dimenticate di Otton devono essere restaurate. Riattiva il loro antico meccanismo.", "Ottons vergessene Türme müssen restauriert werden. Aktiviere ihren alten Mechanismus.", "Забытые башни Оттона нужно восстановить. Запусти их древний механизм.", "As torres esquecidas de Otton precisam ser restauradas. Reative seu mecanismo antigo.");
+        Add(result, "Fala:", "Wave:", "Vague :", "Oleada:", "Ondata:", "Welle:", "Волна:", "Onda:");
+        Add(result, "Przeciwnicy:", "Enemies:", "Ennemis :", "Enemigos:", "Nemici:", "Gegner:", "Враги:", "Inimigos:");
+        Add(result, "BEZ KOŃCA", "ENDLESS", "SANS FIN", "SIN FIN", "SENZA FINE", "ENDLOS", "БЕСКОНЕЧНО", "SEM FIM");
+        Add(result, "Nagroda:", "Reward:", "Récompense :", "Recompensa:", "Ricompensa:", "Belohnung:", "Награда:", "Recompensa:");
+        Add(result, "Brak nagrody.", "No reward.", "Aucune récompense.", "Sin recompensa.", "Nessuna ricompensa.", "Keine Belohnung.", "Без награды.", "Sem recompensa.");
+        Add(result, "Upuść jeden", "Drop one", "Jeter un", "Soltar uno", "Lascia uno", "Einen ablegen", "Выбросить один", "Soltar um");
+        Add(result, "Upuść", "Drop", "Jeter", "Soltar", "Lascia", "Ablegen", "Выбросить", "Soltar");
+        Add(result, "Podsumowanie", "Summary", "Résumé", "Resumen", "Riepilogo", "Zusammenfassung", "Итоги", "Resumo");
+        Add(result, "PUNKTACJA", "SCORE", "SCORE", "PUNTUACIÓN", "PUNTEGGIO", "PUNKTZAHL", "СЧЁТ", "PONTUAÇÃO");
+        Add(result, "ZWYKŁY", "COMMON", "COMMUN", "COMÚN", "COMUNE", "GEWÖHNLICH", "ОБЫЧНЫЙ", "COMUM");
+        Add(result, "START", "START", "DÉMARRER", "INICIAR", "INIZIA", "STARTEN", "НАЧАТЬ", "COMEÇAR");
+        Add(result, "Informacja", "Information", "Information", "Información", "Informazione", "Information", "Информация", "Informação");
+        Add(result, "Czy na pewno?", "Are you sure?", "Êtes-vous sûr ?", "¿Estás seguro?", "Sei sicuro?", "Bist du sicher?", "Вы уверены?", "Tem certeza?");
+        Add(result, "Wpisz tekst...", "Enter text...", "Saisissez du texte...", "Escribe aquí...", "Inserisci testo...", "Text eingeben...", "Введите текст...", "Digite o texto...");
+        Add(result, "Gotowe do otwarcia", "Ready to open", "Prêt à ouvrir", "Listo para abrir", "Pronto da aprire", "Bereit zum Öffnen", "Можно открыть", "Pronto para abrir");
+        Add(result, "Potrzebny klucz", "Need key", "Clé nécessaire", "Se necesita llave", "Serve una chiave", "Schlüssel benötigt", "Нужен ключ", "Precisa de chave");
+        Add(result, "Zapłać krwią", "Pay in blood", "Paie avec du sang", "Paga con sangre", "Paga col sangue", "Mit Blut bezahlen", "Заплати кровью", "Pague com sangue");
+        Add(result, "Skrzynia otworzy się za {0} s. Wrogowie są szybsi i biją mocniej!", "The chest opens in {0}s. Enemies are faster and hit harder!", "Le coffre s’ouvre dans {0} s. Les ennemis sont plus rapides et frappent plus fort !", "El cofre se abre en {0} s. ¡Los enemigos son más rápidos y golpean más fuerte!", "Il forziere si aprirà tra {0} s. I nemici sono più veloci e colpiscono più forte!", "Die Truhe öffnet sich in {0} s. Gegner sind schneller und schlagen härter zu!", "Сундук откроется через {0} с. Враги быстрее и бьют сильнее!", "O baú abre em {0} s. Os inimigos estão mais rápidos e batem mais forte!");
+        Add(result, "Otwórz wytrychem", "Crack the lock", "Crochette la serrure", "Fuerza la cerradura", "Scassina la serratura", "Schloss knacken", "Взломай замок", "Arrombe a fechadura");
+        Add(result, "Zabici: {0}/{1}", "Kills {0}/{1}", "Éliminations : {0}/{1}", "Bajas: {0}/{1}", "Uccisioni: {0}/{1}", "Besiegte: {0}/{1}", "Убито: {0}/{1}", "Abates: {0}/{1}");
+        Add(result, "Zabij: {0}/{1}", "Kill {0}/{1}", "Éliminer : {0}/{1}", "Elimina: {0}/{1}", "Uccidi: {0}/{1}", "Besiege: {0}/{1}", "Убей: {0}/{1}", "Elimine: {0}/{1}");
+        Add(result, "POSTĘP ZADANIA", "QUEST PROGRESS", "PROGRESSION DE LA QUÊTE", "PROGRESO DE LA MISIÓN", "PROGRESSO DELLA MISSIONE", "QUESTFORTSCHRITT", "ХОД ЗАДАНИЯ", "PROGRESSO DA MISSÃO");
+        Add(result, "Rozpocznij walkę", "START FIGHT", "COMMENCER LE COMBAT", "INICIAR COMBATE", "INIZIA IL COMBATTIMENTO", "KAMPF STARTEN", "НАЧАТЬ БОЙ", "INICIAR LUTA");
+        Add(result, "Dziękuję za ratunek!", "Thank you for rescue!", "Merci de m'avoir sauvé !", "¡Gracias por salvarme!", "Grazie per avermi salvato!", "Danke für die Rettung!", "Спасибо за спасение!", "Obrigado por me salvar!");
+        Add(result, "STRZAŁKI", "ARROWS", "FLÈCHES", "FLECHAS", "FRECCE", "PFEILTASTEN", "СТРЕЛКИ", "SETAS");
+        Add(result, "MYSZ", "MOUSE", "SOURIS", "RATÓN", "MOUSE", "MAUS", "МЫШЬ", "MOUSE");
+        Add(result, "Stwórz nowy zapis", "Create new slot", "Créer une sauvegarde", "Crear nueva partida", "Crea un nuovo salvataggio", "Neuen Spielstand erstellen", "Создать сохранение", "Criar novo save");
+        Add(result, "Nowa rozgrywka", "New game", "Nouvelle partie", "Nueva partida", "Nuova partita", "Neues Spiel", "Новая игра", "Novo jogo");
+        Add(result, "Wybierz nazwę zapisu.\nMożesz używać liter, cyfr, podkreśleń i łączników.", "Choose a name for your slot.\nSlot names can only contain letters, numbers, underscores or hypens.", "Choisis un nom pour ta sauvegarde.\nUtilise uniquement des lettres, des chiffres, des traits de soulignement et des tirets.", "Elige un nombre para la partida.\nUsa solo letras, números, guiones bajos y guiones.", "Scegli un nome per il salvataggio.\nUsa solo lettere, numeri, trattini bassi e trattini.", "Wähle einen Namen für den Spielstand.\nErlaubt sind Buchstaben, Zahlen, Unterstriche und Bindestriche.", "Выберите имя сохранения.\nДопустимы буквы, цифры, подчёркивания и дефисы.", "Escolha um nome para o save.\nUse apenas letras, números, sublinhados e hífens.");
+        Add(result, "LOCH", "DUNGEON", "DONJON", "MAZMORRA", "SOTTERRANEO", "VERLIES", "ПОДЗЕМЕЛЬЕ", "MASMORRA");
+        Add(result, "Katakumby", "Catacombs", "Catacombes", "Catacumbas", "Catacombe", "Katakomben", "Катакомбы", "Catacumbas");
+        Add(result, "Popielny Przesmyk", "Ashen Narrows", "Le Défilé des Cendres", "Desfiladero de Ceniza", "Gola delle Ceneri", "Aschenklamm", "Пепельное ущелье", "Desfiladeiro das Cinzas");
+        Add(result, "Dolne Śluzy", "Lower Sluiceworks", "Les Écluses basses", "Las Esclusas Bajas", "Le Chiuse Inferiori", "Die unteren Schleusen", "Нижние шлюзы", "As Eclusas Inferiores");
+        Add(result, "Na południowej polanie świeci księżycowa runa.", "A lunar rune glows in the southern clearing.", "Une rune lunaire brille dans la clairière au sud.", "Una runa lunar brilla en el claro del sur.", "Una runa lunare brilla nella radura a sud.", "Auf der südlichen Lichtung leuchtet eine Mondrune.", "На южной поляне сияет лунная руна.", "Uma runa lunar brilha na clareira ao sul.");
+        Add(result, "Przebiegnij przez świecące runy i wróć do pierwszej.", "Cross the glowing runes, then return to the first.", "Passe sur les runes lumineuses, puis reviens à la première.", "Pasa por las runas brillantes y vuelve a la primera.", "Attraversa le rune luminose, poi torna alla prima.", "Lauf über die leuchtenden Runen und kehre zur ersten zurück.", "Пробеги по светящимся рунам и вернись к первой.", "Passe pelas runas brilhantes e volte à primeira.");
+        Add(result, "Księżycowa pułapka zgasła.", "The lunar trap has faded.", "Le piège lunaire s’est éteint.", "La trampa lunar se ha apagado.", "La trappola lunare si è spenta.", "Die Mondfalle ist erloschen.", "Лунная ловушка погасла.", "A armadilha lunar se apagou.");
+        Add(result, "Trafieni wrogowie: {0}", "Enemies hit: {0}", "Ennemis touchés : {0}", "Enemigos alcanzados: {0}", "Nemici colpiti: {0}", "Getroffene Gegner: {0}", "Поражено врагов: {0}", "Inimigos atingidos: {0}");
+        Add(result, "Mroczny Las", "Dark forest", "Forêt sombre", "Bosque Oscuro", "Foresta Oscura", "Dunkelwald", "Тёмный лес", "Floresta Sombria");
+        Add(result, "Na południowej polanie szlak się rozwidla. Spomiędzy drzew po obu stronach śledzą cię błyszczące oczy.", "The trail forks in the southern clearing. On both sides, bright eyes watch you from the trees.", "Le sentier bifurque dans la clairière au sud. De chaque côté, des yeux brillants te guettent entre les arbres.", "El sendero se bifurca en el claro del sur. A ambos lados, unos ojos brillantes te observan entre los árboles.", "Il sentiero si biforca nella radura a sud. Da entrambi i lati, occhi lucenti ti osservano tra gli alberi.", "Auf der südlichen Lichtung gabelt sich der Pfad. Auf beiden Seiten beobachten dich leuchtende Augen aus dem Dickicht.", "На южной поляне тропа раздваивается. По обе стороны из-за деревьев за тобой следят блестящие глаза.", "A trilha se divide na clareira ao sul. Dos dois lados, olhos brilhantes observam você por entre as árvores.");
+        Add(result, "Przejdź kładkami nad osadnikami i znajdź drogę przez korytarze starej pompowni.", "Cross the settling tanks and find a way through the old pump galleries.", "Franchis les bassins de décantation et trouve ton chemin dans les galeries de l’ancienne station de pompage.", "Cruza los tanques de decantación y ábrete paso por las galerías de la antigua estación de bombeo.", "Attraversa le vasche di decantazione e trova la strada tra i corridoi della vecchia stazione di pompaggio.", "Überquere die Absetzbecken und finde einen Weg durch die Gänge des alten Pumpwerks.", "Перейди отстойники по мосткам и найди путь через коридоры старой насосной станции.", "Atravesse os tanques de decantação e encontre o caminho pelas galerias da antiga estação de bombeamento.");
+        Add(result, "Znajdź przeprawy przez lawę i przejdź między czarnymi urwiskami.", "Cross the lava fords and wind between the black cliffs.", "Franchis les coulées de lave et faufile-toi entre les falaises noires.", "Cruza los ríos de lava y ábrete paso entre los riscos negros.", "Attraversa i guadi di lava e fatti strada tra le rupi nere.", "Überquere die Lavafurten und folge dem gewundenen Weg zwischen den schwarzen Klippen.", "Найди переправы через лаву и пройди между чёрными скалами.", "Atravesse os rios de lava e siga por entre os penhascos negros.");
+        Add(result, "Okrąż komory grobowe i staw czoła hordzie w centralnej sali.", "Circle the burial chambers and make your stand in the central hall.", "Fais le tour des chambres funéraires et tiens tête à la horde dans la salle centrale.", "Rodea las cámaras funerarias y planta cara a la horda en la sala central.", "Aggira le camere funerarie e affronta l’orda nella sala centrale.", "Umrunde die Grabkammern und stell dich der Horde in der zentralen Halle.", "Обойди погребальные камеры и встреть орду в центральном зале.", "Contorne as câmaras funerárias e enfrente a horda no salão central.");
+        Add(result, "MUTACJA", "MUTATION", "MUTATION", "MUTACIÓN", "MUTAZIONE", "MUTATION", "МУТАЦИЯ", "MUTAÇÃO");
+        Add(result, "Pokonaj Udrosa i przywróć światu pokój... albo zgiń, próbując.", "Defeat Udros, and bring peace to whole world... or die trying...", "Vaincs Udros et rends la paix au monde... ou meurs en essayant...", "Derrota a Udros y devuelve la paz al mundo... o muere en el intento...", "Sconfiggi Udros e riporta la pace nel mondo... o muori nel tentativo...", "Besiege Udros und bringe der Welt Frieden... oder stirb beim Versuch...", "Победи Удроса и верни миру покой... или погибни, пытаясь...", "Derrote Udros e traga paz ao mundo... ou morra tentando...");
     }
 
     private static void AddItemTranslations(Dictionary<string, string[]> result)
@@ -928,7 +1114,7 @@ public sealed class LocalizationManager : MonoBehaviour
         AddTutorial(result, "tarvern_upgrade_tut.visit_room.instructions", "Po zbudowaniu i ulepszeniu pomieszczenia odwiedź je, aby skorzystać z jego oferty i przygotować ekwipunek na kolejną wyprawę.", "After building and upgrading a room, visit it to use its services and prepare your equipment for the next expedition.", "Après avoir construit et amélioré une pièce, rends-toi sur place pour profiter de ses services et préparer ton équipement pour la prochaine expédition.", "Después de construir y mejorar una sala, visítala para usar sus servicios y preparar tu equipo para la próxima expedición.", "Dopo aver costruito e potenziato una stanza, visitarla ti permetterà di usare i suoi servizi e preparare l'equipaggiamento per la prossima spedizione.", "Besuche den Raum nach dem Bau und Ausbau, um seine Angebote zu nutzen und dich für den nächsten Ausflug auszurüsten.", "Построив и улучшив комнату, зайди в неё, чтобы воспользоваться её услугами и подготовиться к следующему походу.");
         AddTutorial(result, "tarvern_upgrade_tut.visit_room.hint", "Wejdź do pomieszczenia i sprawdź, co możesz zdobyć lub kupić.", "Enter the room and see what you can obtain or buy.", "Entre dans la pièce pour voir ce que tu peux obtenir ou acheter.", "Entra en la sala para ver qué puedes conseguir o comprar.", "Entra nella stanza e scopri cosa puoi ottenere o acquistare.", "Geh in den Raum und sieh nach, was du bekommen oder kaufen kannst.", "Зайди в комнату и посмотри, что можно получить или купить.");
 
-        AddTutorial(result, "start_map_aulla_crystals.find_crystals.instructions", "Znajdź trzy kryształy Aulli.", "Find the three Aulla crystals.", "Trouve les trois cristaux d'Aulla.", "Encuentra los tres cristales de Aulla.", "Trova i tre cristalli di Aulla.", "Finde die drei Aulla-Kristalle.", "Найди три кристалла Ауллы.");
+        AddTutorial(result, "start_map_aulla_crystals.find_crystals.instructions", "Znajdź trzy kryształy Aulli. Możesz za nie odblokowywać nowe umiejętności bohatera.", "Find three Aulla crystals. You can spend them to unlock new abilities for your hero.", "Trouve trois cristaux d'Aulla. Tu peux les dépenser pour débloquer de nouvelles compétences pour ton héros.", "Encuentra tres cristales de Aulla. Puedes gastarlos para desbloquear nuevas habilidades para tu héroe.", "Trova tre cristalli di Aulla. Puoi spenderli per sbloccare nuove abilità per il tuo eroe.", "Finde drei Aulla-Kristalle. Du kannst sie ausgeben, um neue Fähigkeiten für deinen Helden freizuschalten.", "Найди три кристалла Ауллы. Их можно потратить на открытие новых умений героя.", "Encontre três cristais de Aulla. Você pode usá-los para desbloquear novas habilidades para seu herói.");
         AddTutorial(result, "start_map_aulla_crystals.find_crystals.hint", "Niebieskie kropki na mapie wskazują kryształy.", "Blue dots on the map mark the crystals.", "Les points bleus sur la carte indiquent les cristaux.", "Los puntos azules del mapa señalan los cristales.", "I punti blu sulla mappa indicano i cristalli.", "Blaue Punkte auf der Karte markieren die Kristalle.", "Синие точки на карте указывают на кристаллы.");
 
         AddTutorial(result, "start_map_aulla_crystals.enemies_and_portal.instructions", "Po wykonaniu celu mapy lub przetrwaniu wszystkich fal potworów pojawi się portal do miasta.", "Complete the map objective or survive all monster waves to make a portal to town appear.", "Termine l'objectif de la carte ou survis à toutes les vagues de monstres pour faire apparaître un portail vers la ville.", "Completa el objetivo del mapa o sobrevive a todas las oleadas de monstruos para que aparezca un portal a la ciudad.", "Completa l'obiettivo della mappa o sopravvivi a tutte le ondate di mostri per far apparire un portale verso la città.", "Schließe das Karten-Ziel ab oder überlebe alle Monsterwellen, damit ein Portal zur Stadt erscheint.", "Выполни цель карты или переживи все волны монстров, чтобы появился портал в город.");

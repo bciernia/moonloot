@@ -98,31 +98,32 @@ public class TavernManager : Singleton<TavernManager>, ISaveable
     {
         if (HasRoomType(room.RoomType))
         {
-            ConfirmationManager.Instance.ShowInformation("You already have this room type.");
+            ConfirmationManager.Instance.ShowInformation(Localize("You already have this room type."));
             return false;
         }
 
         if (IsSlotOccupied(slotId))
         {
-            ConfirmationManager.Instance.ShowInformation("This room is occupied.");
+            ConfirmationManager.Instance.ShowInformation(Localize("This room is occupied."));
             return false;
         }
         
         if (GetRoomSlot(slotId) == null)
         {
-            ConfirmationManager.Instance.ShowInformation("Invalid room slot.");
+            ConfirmationManager.Instance.ShowInformation(Localize("Invalid room slot."));
             return false;
         }
         
         if (!InventoryController.Instance.HasPlayerEnoughGold(room.Cost))
         {
-            ConfirmationManager.Instance.ShowInformation("Not enough lunars to unlock this room.");
+            ConfirmationManager.Instance.ShowInformation(Localize("Not enough lunars to unlock this room."));
             return false;
         }
         
         if (!WorldManager.Instance.HasEnoughFreeWorkers(room.RequiredWorkers))
         {
-            ConfirmationManager.Instance.ShowInformation($"Need {room.RequiredWorkers} free workers.");
+            ConfirmationManager.Instance.ShowInformation(string.Format(
+                Localize("Need {0} free workers."), room.RequiredWorkers));
 
             return false;
         }
@@ -136,7 +137,12 @@ public class TavernManager : Singleton<TavernManager>, ISaveable
             if (ownedAmount < requirement.Amount)
             {
                 ConfirmationManager.Instance.ShowInformation(
-                    $"Need {requirement.Amount} {requirement.Item.Name} ({ownedAmount}/{requirement.Amount}).");
+                    string.Format(Localize("Need {0} {1} ({2}/{0})."),
+                        requirement.Amount,
+                        LocalizationManager.Instance != null
+                            ? requirement.Item.GetLocalizedName(LocalizationManager.Instance.CurrentLanguage)
+                            : requirement.Item.Name,
+                        ownedAmount));
                 return false;
             }
         }
@@ -398,10 +404,10 @@ public class TavernManager : Singleton<TavernManager>, ISaveable
             return false;
         }
 
-        if (!InventoryController.Instance.ChangeGoldAmount(upgrade.Cost))
+        if (!InventoryController.Instance.ChangeGoldAmount(-upgrade.Cost))
         {
             FloatingTextManager.Instance.ShowWarningText(
-                "Not enough gold.",
+                Localize("Not enough gold."),
                 transform);
 
             return false;
@@ -425,7 +431,7 @@ public class TavernManager : Singleton<TavernManager>, ISaveable
             if (ConfirmationManager.Instance != null)
             {
                 ConfirmationManager.Instance.ShowInformation(
-                    $"Hero unlocked: {upgrade.HeroToUnlock.Name}");
+                    string.Format(Localize("Hero unlocked: {0}"), upgrade.HeroToUnlock.Name));
             }
         }
 
@@ -772,6 +778,13 @@ public class TavernManager : Singleton<TavernManager>, ISaveable
         TavernBonusManager.Instance.Rebuild();
     }
     #endregion
+
+    private static string Localize(string source)
+    {
+        return LocalizationManager.Instance != null
+            ? LocalizationManager.Instance.Translate(source)
+            : source;
+    }
 }
 
 [System.Serializable]

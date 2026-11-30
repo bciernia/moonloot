@@ -46,7 +46,7 @@ public class ActionAttack : FSMAction
         var playerDamage =
             _enemyBrain.Player.GetComponent<IDamageable>();
 
-        var baseDamage = _enemyStatistics.Damage;
+        var baseDamage = _enemyStatistics.BasicAttackDamage;
 
         var minDamage = baseDamage * (1f - damageVariancePercent);
 

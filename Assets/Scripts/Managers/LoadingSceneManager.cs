@@ -29,6 +29,7 @@ public class LoadingSceneManager : Singleton<LoadingSceneManager>
     private float loadedValue;
     private DayNightCycle _currentCycle;
     private bool _skipWorkerProcessingOnNextTownArrival;
+    public bool IsLoading => loadingScreen != null && loadingScreen.activeSelf;
 
     protected override void Awake()
     {
@@ -197,6 +198,7 @@ public class LoadingSceneManager : Singleton<LoadingSceneManager>
             InventoryController.ResetCrystalBalancesForNewGame();
 
             var selectedHero = MainMenuManager.SelectedHeroForNewGame;
+            CombatStatsManager.Instance?.ResetRun();
             if (Player.Instance != null)
             {
                 Player.Instance.ResetForNewGame();
@@ -208,15 +210,11 @@ public class LoadingSceneManager : Singleton<LoadingSceneManager>
 
             var playerSkillManager = PlayerSkillManager.Instance;
             var skillsManager = SkillsManager.Instance;
-            var baseSkill = playerSkillManager != null
-                ? playerSkillManager.DefaultStartingSkill
-                : null;
-
             playerSkillManager?.ConfigureForNewHero(selectedHero.StartingProfessionSkill);
             if (skillsManager != null)
-                skillsManager.ConfigureStartingSkills(baseSkill, selectedHero.StartingProfessionSkill);
+                skillsManager.ConfigureStartingSkills(selectedHero.StartingProfessionSkill);
 
-            // Persist the new hero's initial unlocks and Q/E setup immediately.
+            // Persist the new hero's initial unlocks and equipped skills immediately.
             playerSkillManager?.Save();
             skillsManager?.Save();
 
@@ -233,11 +231,15 @@ public class LoadingSceneManager : Singleton<LoadingSceneManager>
         }
     }
 
-    public async void ReturnFromTutorialToVillage()
+    public async void ReturnFromTutorialToVillage(bool showArrivalIntro = false)
     {
+        if (showArrivalIntro)
+            StartMapTutorialBootstrap.MarkVillageArrivalPending();
         _skipWorkerProcessingOnNextTownArrival = true;
         await LoadScene("Base_Demo", true);
         SaveLoadManager.Instance?.Save();
+        if (showArrivalIntro)
+            StartMapTutorialBootstrap.ShowVillageArrivalIfNeeded();
     }
 
     private void ExecuteFunctionsForMainTownScene()

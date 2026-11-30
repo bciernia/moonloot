@@ -50,6 +50,11 @@ public class PlayerHealth : MonoBehaviour, IDamageable, IHealable, IShieldable, 
         var reducedDamage = afterArmor * _playerStats.ShieldResistance *
                             (1f - bonusReduction);
         
+        var player = Player.Instance;
+        if (player != null && player.Boosts != null)
+            reducedDamage = player.Boosts.AbsorbDamage(reducedDamage);
+        if (CombatStatsManager.Instance != null)
+            CombatStatsManager.Instance.Run.HealthLost += Mathf.Clamp(reducedDamage, 0f, _playerStats.HP);
         _playerStats.HP -= reducedDamage;
         FloatingTextManager.Instance.ShowDamageText(reducedDamage, transform);
         
@@ -64,6 +69,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable, IHealable, IShieldable, 
 
     private void PlayerDead()    
     {
+        Player.Instance.Boosts.Clear();
         HordeManager.Instance.CleanupEnemies();
         HordeManager.Instance.StopNight();
         SoundManager.Instance.PlayDeathMusic();

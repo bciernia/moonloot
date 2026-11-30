@@ -12,12 +12,16 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
     public CanvasGroup buttonsCanvasGroup;
     public RectTransform buttonsPanel;
 
+    [Header("Leaderboard")]
+    [SerializeField] private CanvasGroup rankingGroup;
+    [SerializeField] private CanvasGroup rankingButtonGroup;
+    [SerializeField] private TMP_Text rankingButtonLabel;
+
     [Header("Credits")]
     public Transform creditsCameraPoint;
     public CanvasGroup creditsCanvasGroup;
     [SerializeField] private GameObject discordButton;
     [SerializeField] private CanvasGroup discordCanvasGroup;
-    [SerializeField, Min(0.1f)] private float discordFadeDuration = 1.2f;
     public Vector3 creditsTitleOffset = new(0, .5f, 0);
 
     [Header("Camera")]
@@ -48,6 +52,7 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
 
     private bool isShowingCredits;
     private bool isAnimating;
+    private bool isMenuPanelOpen;
     private Coroutine characterSelectionTitleRoutine;
 
 
@@ -59,6 +64,14 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
     void Start()
     {
         version.text = $"v{Application.version}";
+        if (rankingGroup != null && rankingButtonGroup != null)
+        {
+            rankingGroup.gameObject.SetActive(false);
+            rankingButtonGroup.gameObject.SetActive(false);
+            var leaderboard = rankingGroup.gameObject.AddComponent<MenuLeaderboardPanel>();
+            leaderboard.Build(version.font);
+            SetRankingOpen(false);
+        }
 
         if (discordCanvasGroup == null && discordButton != null)
         {
@@ -88,12 +101,7 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
         creditsCanvasGroup.alpha = 0;
         creditsCanvasGroup.gameObject.SetActive(false);
 
-        if (discordCanvasGroup != null)
-        {
-            discordCanvasGroup.alpha = 0;
-            discordCanvasGroup.interactable = false;
-            discordCanvasGroup.blocksRaycasts = false;
-        }
+        SetShortcutVisibility(discordCanvasGroup, false, 0f);
 
         if(titleRenderer)
         {
@@ -110,8 +118,51 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
 
     void Update()
     {
-        if(isShowingCredits && Input.GetKeyDown(KeyCode.Escape))
+        if (!Input.GetKeyDown(KeyCode.Escape)) return;
+        if (rankingGroup != null && rankingGroup.gameObject.activeSelf)
+            SetRankingOpen(false);
+        else if(isShowingCredits)
             CloseCredits();
+    }
+
+    private void LateUpdate()
+    {
+        float alpha = buttonsCanvasGroup.alpha;
+        var visible = !isMenuPanelOpen && !isShowingCredits &&
+            buttonsPanel.gameObject.activeInHierarchy && alpha > 0.001f;
+        if (!visible && rankingGroup != null && rankingButtonGroup != null && rankingGroup.gameObject.activeSelf)
+            SetRankingOpen(false);
+        if (rankingGroup != null)
+            SetShortcutVisibility(rankingButtonGroup, visible, alpha);
+        SetShortcutVisibility(discordCanvasGroup, visible, alpha);
+    }
+
+    private static void SetShortcutVisibility(CanvasGroup group, bool visible, float alpha)
+    {
+        if (group == null)
+            return;
+
+        if (group.gameObject.activeSelf != visible)
+            group.gameObject.SetActive(visible);
+        group.alpha = alpha;
+        group.interactable = visible && alpha > 0.9f;
+        group.blocksRaycasts = group.interactable;
+    }
+
+    public void ToggleLeaderboard()
+    {
+        if (rankingGroup != null && !isShowingCredits && !isMenuPanelOpen)
+            SetRankingOpen(!rankingGroup.gameObject.activeSelf);
+    }
+
+    private void SetRankingOpen(bool open)
+    {
+        rankingGroup.gameObject.SetActive(open);
+        var caption = open ? "Hide leaderboard" : "Leaderboard";
+        if (LocalizationManager.Instance != null)
+            LocalizationManager.Instance.SetLocalizedText(rankingButtonLabel, caption);
+        else
+            rankingButtonLabel.text = caption;
     }
 
     public void SetCharacterSelectionTitle(bool isSelectingCharacter)
@@ -160,8 +211,6 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
     {
         isAnimating = true;
         isShowingCredits = true;
-        if (discordCanvasGroup != null)
-            StartCoroutine(FadeDiscord(0f));
 
 
         creditsCanvasGroup.gameObject.SetActive(true);
@@ -268,13 +317,17 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
         }
 
 
+        buttonsPanel.anchoredPosition = buttonsEndPos;
+        buttonsCanvasGroup.alpha = 1f;
         creditsCanvasGroup.gameObject.SetActive(false);
 
-
         isShowingCredits = false;
-        if (discordCanvasGroup != null)
-            StartCoroutine(FadeDiscord(1f));
         isAnimating = false;
+    }
+
+    public void SetMenuPanelOpen(bool isOpen)
+    {
+        isMenuPanelOpen = isOpen;
     }
 
 
@@ -321,8 +374,6 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
             yield return null;
         }
 
-        if (discordCanvasGroup != null)
-            StartCoroutine(FadeDiscord(1f));
     }
 
 
@@ -348,29 +399,10 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
             t += Time.deltaTime;
             yield return null;
         }
+        buttonsPanel.anchoredPosition = buttonsEndPos;
+        buttonsCanvasGroup.alpha = 1f;
     }
 
-    IEnumerator FadeDiscord(float targetAlpha)
-    {
-        if (discordCanvasGroup == null)
-            yield break;
-
-        discordCanvasGroup.interactable = targetAlpha > 0.99f;
-        discordCanvasGroup.blocksRaycasts = targetAlpha > 0.01f;
-        float startAlpha = discordCanvasGroup.alpha;
-        float elapsed = 0f;
-        float duration = Mathf.Max(0.1f, discordFadeDuration);
-
-        while (elapsed < duration)
-        {
-            float lerp = SmoothStep(elapsed / duration);
-            discordCanvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, lerp);
-            elapsed += Time.deltaTime;
-            yield return null;
-        }
-
-        discordCanvasGroup.alpha = targetAlpha;
-    }
 
 
 

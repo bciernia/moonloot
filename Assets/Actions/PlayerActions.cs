@@ -433,6 +433,15 @@ public partial class @PlayerActions: IInputActionCollection2, IDisposable
             ""id"": ""7b2f1bde-fa21-4c91-a4db-b9d82e54ec7a"",
             ""actions"": [
                 {
+                    ""name"": ""Dash"",
+                    ""type"": ""Button"",
+                    ""id"": ""478edce5-2e98-4b53-b188-4fc85ed2f54a"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
                     ""name"": ""Skill1"",
                     ""type"": ""Button"",
                     ""id"": ""643c3e6f-42b0-45b1-bf53-6d53981dcb23"",
@@ -470,6 +479,17 @@ public partial class @PlayerActions: IInputActionCollection2, IDisposable
                 }
             ],
             ""bindings"": [
+                {
+                    ""name"": """",
+                    ""id"": ""a3c02a59-04fe-4bed-b983-f715d75ad01a"",
+                    ""path"": ""<Keyboard>/space"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Dash"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
                 {
                     ""name"": """",
                     ""id"": ""ebb5ab0f-63bf-464e-845a-99dab32b6e87"",
@@ -540,6 +560,7 @@ public partial class @PlayerActions: IInputActionCollection2, IDisposable
         m_Dialogue_Continue = m_Dialogue.FindAction("Continue", throwIfNotFound: true);
         // Skills
         m_Skills = asset.FindActionMap("Skills", throwIfNotFound: true);
+        m_Skills_Dash = m_Skills.FindAction("Dash", throwIfNotFound: true);
         m_Skills_Skill1 = m_Skills.FindAction("Skill1", throwIfNotFound: true);
         m_Skills_Skill2 = m_Skills.FindAction("Skill2", throwIfNotFound: true);
         m_Skills_QuickItem1 = m_Skills.FindAction("QuickItem1", throwIfNotFound: true);
@@ -1089,6 +1110,7 @@ public partial class @PlayerActions: IInputActionCollection2, IDisposable
     // Skills
     private readonly InputActionMap m_Skills;
     private List<ISkillsActions> m_SkillsActionsCallbackInterfaces = new List<ISkillsActions>();
+    private readonly InputAction m_Skills_Dash;
     private readonly InputAction m_Skills_Skill1;
     private readonly InputAction m_Skills_Skill2;
     private readonly InputAction m_Skills_QuickItem1;
@@ -1104,6 +1126,10 @@ public partial class @PlayerActions: IInputActionCollection2, IDisposable
         /// Construct a new instance of the input action map wrapper class.
         /// </summary>
         public SkillsActions(@PlayerActions wrapper) { m_Wrapper = wrapper; }
+        /// <summary>
+        /// Provides access to the underlying input action "Skills/Dash".
+        /// </summary>
+        public InputAction @Dash => m_Wrapper.m_Skills_Dash;
         /// <summary>
         /// Provides access to the underlying input action "Skills/Skill1".
         /// </summary>
@@ -1146,6 +1172,9 @@ public partial class @PlayerActions: IInputActionCollection2, IDisposable
         {
             if (instance == null || m_Wrapper.m_SkillsActionsCallbackInterfaces.Contains(instance)) return;
             m_Wrapper.m_SkillsActionsCallbackInterfaces.Add(instance);
+            @Dash.started += instance.OnDash;
+            @Dash.performed += instance.OnDash;
+            @Dash.canceled += instance.OnDash;
             @Skill1.started += instance.OnSkill1;
             @Skill1.performed += instance.OnSkill1;
             @Skill1.canceled += instance.OnSkill1;
@@ -1169,6 +1198,9 @@ public partial class @PlayerActions: IInputActionCollection2, IDisposable
         /// <seealso cref="SkillsActions" />
         private void UnregisterCallbacks(ISkillsActions instance)
         {
+            @Dash.started -= instance.OnDash;
+            @Dash.performed -= instance.OnDash;
+            @Dash.canceled -= instance.OnDash;
             @Skill1.started -= instance.OnSkill1;
             @Skill1.performed -= instance.OnSkill1;
             @Skill1.canceled -= instance.OnSkill1;
@@ -1330,6 +1362,13 @@ public partial class @PlayerActions: IInputActionCollection2, IDisposable
     /// <seealso cref="SkillsActions.RemoveCallbacks(ISkillsActions)" />
     public interface ISkillsActions
     {
+        /// <summary>
+        /// Method invoked when associated input action "Dash" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnDash(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "Skill1" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>

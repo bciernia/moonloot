@@ -6,7 +6,7 @@ using UnityEngine;
 public class NPCMovement : MonoBehaviour
 {
     [Header("Config")]
-    [SerializeField] private float moveSpeed;
+    [SerializeField] private float moveSpeed = 2f;
 
     private Waypoint _waypoint;
     private EnemyAnimator _enemyAnimator;

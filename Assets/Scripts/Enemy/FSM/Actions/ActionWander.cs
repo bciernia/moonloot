@@ -42,7 +42,7 @@ public class ActionWander : FSMAction
             (movePosition - transform.position).normalized;
 
         Vector3 movement =
-            moveDirection * (_enemyStatistics.Speed * Time.deltaTime);
+            moveDirection * (_enemyStatistics.Speed * _enemyStatistics.MovementSpeedMultiplier * Time.deltaTime);
 
         if (Vector3.Distance(transform.position, movePosition) >= 1f)
         {

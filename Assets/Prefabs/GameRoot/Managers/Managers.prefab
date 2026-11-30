@@ -3013,13 +3013,23 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 01850690ef1145847bca957deda6b128, type: 2}
   - {fileID: 11400000, guid: 4f12457ae29c72b4f943eef8ab31bd28, type: 2}
   - {fileID: 11400000, guid: 1523f159797c941458db2ddd41d66768, type: 2}
+  - {fileID: 11400000, guid: 347fd6e97a5e9a4438ad11ae495f4e5f, type: 2}
+  - {fileID: 11400000, guid: 1a1946d80d827874d8e7b5ea9a1584d1, type: 2}
+  - {fileID: 11400000, guid: 643c49c740e62db4f97321ff9b02a97f, type: 2}
+  - {fileID: 11400000, guid: e64e24a86ce746e1a8086719caa33453, type: 2}
+  - {fileID: 11400000, guid: dc045d3813e2ecb4c9819dc6fbcd232d, type: 2}
   rescueCagePrefab: {fileID: 6376530191260628956, guid: 445cdd5f56958e24bb426760491db5a8, type: 3}
   _npcDatabase: {fileID: 0}
   _mutationDatabase: {fileID: 0}
   _nightDatabase: {fileID: 11400000, guid: 960fea4492a885043858c472a0d576d2, type: 2}
   obeliskPrefab: {fileID: 8293030176035848737, guid: ec732b5018ebea44a91a51253312488a, type: 3}
-  searchChestPrefab: {fileID: 4615432878825729954, guid: ac77eb0a54f3d1449a87289e251caed6, type: 3}
-  killChestPrefab: {fileID: 4615432878825729954, guid: a0ff4d4878bfded4181a5b782ed16c2a, type: 3}
+  specialChestPrefabs:
+  - {fileID: 4615432878825729954, guid: 63ba31634f2bb034394e53dd0a0d8b73, type: 3}
+  - {fileID: 4615432878825729954, guid: 0c293460bb0a6b345aee091ea4607f8e, type: 3}
+  - {fileID: 4615432878825729954, guid: 1cbbeedd6519d0c449c853f3c62b1ff2, type: 3}
+  - {fileID: 4615432878825729954, guid: a0ff4d4878bfded4181a5b782ed16c2a, type: 3}
+  - {fileID: 4615432878825729954, guid: ac77eb0a54f3d1449a87289e251caed6, type: 3}
+  - {fileID: 4615432878825729954, guid: 259f24e08b014d808d664a60703ce8f5, type: 3}
   wavesCount: 5
   timeBetweenWaves: 60
   baseEnemiesPerWave: 15
@@ -3316,7 +3326,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   slots:
   - type: 0
-    skill: {fileID: 11400000, guid: 0243499bd08dbed49b4a4aff24d7938a, type: 2}
+    skill: {fileID: 0}
     cooldownImage: {fileID: 0}
     quickSlotIndex: 0
   - type: 0
@@ -3331,13 +3341,17 @@ MonoBehaviour:
     skill: {fileID: 0}
     cooldownImage: {fileID: 0}
     quickSlotIndex: 6
+  - type: 0
+    skill: {fileID: 11400000, guid: 0243499bd08dbed49b4a4aff24d7938a, type: 2}
+    cooldownImage: {fileID: 0}
+    quickSlotIndex: 0
   user: {fileID: 0}
+  dashImage: {fileID: 0}
   QSkillImage: {fileID: 0}
   ESkillImage: {fileID: 0}
   QuickItem1Image: {fileID: 0}
   QuickItem2Image: {fileID: 0}
   RangeIndicatorPrefab: {fileID: 3759880039309635326, guid: b2e57c9be0ed8c544a221c18479f8b6c, type: 3}
-  slotCount: 2
 --- !u!1 &6295005901928153037
 GameObject:
   m_ObjectHideFlags: 0
@@ -3969,6 +3983,7 @@ MonoBehaviour:
   _manaBarEq: {fileID: 0}
   _healthTMPEq: {fileID: 0}
   _manaTMPEq: {fileID: 0}
+  _dashKeyText: {fileID: 0}
   _skill1KeyText: {fileID: 0}
   _skill2KeyText: {fileID: 0}
   _quickItem1KeyText: {fileID: 0}
@@ -5116,6 +5131,7 @@ MonoBehaviour:
   scoreLabel: {fileID: 0}
   topLabel: {fileID: 0}
   returnButton: {fileID: 0}
+  runSummaryPrefab: {fileID: 1004, guid: e9cc9b2222794367b062d1ff1e8b7873, type: 3}
   fadeDuration: 1.5
   buttonDelay: 2
 --- !u!1 &9059105686228515445

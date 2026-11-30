@@ -28,7 +28,7 @@ public class ActionWanderNavMesh : FSMAction
     {
         EnemyNavMeshAgent.EnableNavMeshAgent(_navMeshAgent);
 
-        _navMeshAgent.speed = _enemyStatistics.Speed;
+        _navMeshAgent.speed = _enemyStatistics.Speed * _enemyStatistics.MovementSpeedMultiplier;
 
         GetNewDestination();
     }
@@ -38,7 +38,7 @@ public class ActionWanderNavMesh : FSMAction
         if (!_navMeshAgent.enabled)
             return;
 
-        _navMeshAgent.speed = _enemyStatistics.Speed;
+        _navMeshAgent.speed = _enemyStatistics.Speed * _enemyStatistics.MovementSpeedMultiplier;
 
         if (!_hasDestination)
         {

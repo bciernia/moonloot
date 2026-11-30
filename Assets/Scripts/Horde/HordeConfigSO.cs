@@ -6,6 +6,38 @@ using UnityEngine;
 public class HordeConfigSO : ScriptableObject
 {
     public List<HordeData> hordes;
+
+    [Header("Boost drops")]
+    [SerializeField] private BoostPickup[] boostDrops;
+    [SerializeField, Range(0f, 100f)] private float normalBoostChance = 7f;
+    [SerializeField, Range(0f, 100f)] private float eliteBoostChance = 9f;
+    [Tooltip("Each uncollected pickup multiplies the next drop chance by this value.")]
+    [SerializeField, Range(0f, 1f)] private float chanceMultiplierPerGroundBoost = 0.97f;
+    [Tooltip("Maximum number of uncollected boosts of each effect kind in one scene.")]
+    [SerializeField, Min(0)] private int maxGroundBoostsPerKind = 5;
+    private readonly List<BoostPickup> eligibleBoostDrops = new();
+
+    public BoostPickup RollBoostDrop(EnemyStatistics enemy)
+    {
+        if (enemy == null || enemy.IsBoss || boostDrops == null || boostDrops.Length == 0)
+            return null;
+
+        var scene = enemy.gameObject.scene;
+        var groundBoosts = BoostPickup.CountAvailableInScene(scene);
+        var baseChance = enemy.IsElite ? eliteBoostChance : normalBoostChance;
+        var chance = baseChance * Mathf.Pow(chanceMultiplierPerGroundBoost, groundBoosts);
+        if (chance <= 0f || UnityEngine.Random.value * 100f > chance)
+            return null;
+
+        eligibleBoostDrops.Clear();
+        foreach (var pickup in boostDrops)
+            if (pickup != null && pickup.CanDropInScene(scene, maxGroundBoostsPerKind))
+                eligibleBoostDrops.Add(pickup);
+
+        return eligibleBoostDrops.Count == 0
+            ? null
+            : eligibleBoostDrops[UnityEngine.Random.Range(0, eligibleBoostDrops.Count)];
+    }
     
     [Header("Scaling")]
     public float enemyGrowth = 1.2f;

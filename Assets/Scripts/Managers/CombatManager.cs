@@ -5,6 +5,7 @@ public class CombatManager : Singleton<CombatManager>
     private readonly HashSet<EnemyBrain> _engagedEnemies = new HashSet<EnemyBrain>();
 
     public bool IsPlayerInCombat => _engagedEnemies.Count > 0;
+    public int EngagedEnemyCount => _engagedEnemies.Count;
 
     public void RegisterEnemy(EnemyBrain enemy)
     {

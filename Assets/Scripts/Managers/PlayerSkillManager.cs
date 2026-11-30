@@ -15,8 +15,6 @@ public class PlayerSkillManager : Singleton<PlayerSkillManager>, ISaveable
     private readonly List<Skill> _unlockedSkills = new();
 
     public IReadOnlyList<Skill> UnlockedSkills => _unlockedSkills;
-    public Skill DefaultStartingSkill =>
-        startingSkills != null && startingSkills.Count > 0 ? startingSkills[0] : null;
 
     private Dictionary<string, List<SkillStatModifier>> _skillModifiers = new();
 
@@ -82,7 +80,7 @@ public class PlayerSkillManager : Singleton<PlayerSkillManager>, ISaveable
     
     public bool IsUnlocked(Skill skill)
     {
-        return skill != null && _unlockedSkillIds.Contains(skill.Id);
+        return skill != null && (skill is Dash || _unlockedSkillIds.Contains(skill.Id));
     }
 
     public bool UnlockSkill(Skill skill)
