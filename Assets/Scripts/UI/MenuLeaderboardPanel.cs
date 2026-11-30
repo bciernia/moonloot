@@ -11,6 +11,8 @@ public sealed class MenuLeaderboardPanel : MonoBehaviour
     private sealed class Row
     {
         public Image Background;
+        public RawImage Avatar;
+        public int AvatarHandle;
         public TMP_Text Rank, Nick, Score;
         public string LastName;
     }
@@ -25,6 +27,8 @@ public sealed class MenuLeaderboardPanel : MonoBehaviour
     private Image _noLoadTab;
     private Image _loadedTab;
     private const int ListTopPadding = 84;
+    private const float RankColumnEnd = .18f;
+    private const float AvatarSize = 28f;
 
     internal void Build(TMP_FontAsset font)
     {
@@ -50,8 +54,10 @@ public sealed class MenuLeaderboardPanel : MonoBehaviour
             var root = (RectTransform)list.GetChild(i);
             var row = _rows[i] = new Row { Background = root.GetComponent<Image>() };
             row.Background.sprite = null;
-            row.Rank = Label(root, "Rank", font, 0, .22f, 19, TextAlignmentOptions.MidlineLeft);
-            row.Nick = Label(root, "Steam name", font, .22f, .72f, 21, TextAlignmentOptions.MidlineLeft);
+            row.Rank = Label(root, "Rank", font, 0, RankColumnEnd, 19, TextAlignmentOptions.MidlineLeft);
+            row.Avatar = CreateAvatar(root);
+            row.Nick = Label(root, "Steam name", font, RankColumnEnd, .72f, 21, TextAlignmentOptions.MidlineLeft);
+            row.Nick.rectTransform.offsetMin = new Vector2(AvatarSize + 6, 0);
             row.Score = Label(root, "Score", font, .72f, 1, 21, TextAlignmentOptions.MidlineRight);
             root.gameObject.SetActive(false);
         }
@@ -68,6 +74,22 @@ public sealed class MenuLeaderboardPanel : MonoBehaviour
         rect.anchorMax = new Vector2(rect.anchorMax.x, 0);
         rect.offsetMin = new Vector2(8, 14);
         rect.offsetMax = new Vector2(-8, 49);
+    }
+
+    private static RawImage CreateAvatar(RectTransform parent)
+    {
+        var image = new GameObject("Steam avatar", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+        image.gameObject.layer = parent.gameObject.layer;
+        var rect = image.rectTransform;
+        rect.SetParent(parent, false);
+        rect.anchorMin = rect.anchorMax = new Vector2(RankColumnEnd, .5f);
+        rect.pivot = new Vector2(0, .5f);
+        rect.sizeDelta = new Vector2(AvatarSize, AvatarSize);
+        rect.anchoredPosition = Vector2.zero;
+        image.uvRect = new Rect(0, 1, 1, -1);
+        image.raycastTarget = false;
+        image.enabled = false;
+        return image;
     }
 
     private Image CreateTab(TMP_FontAsset font, string caption, RunLeaderboard category, float left, float right)
@@ -201,10 +223,10 @@ public sealed class MenuLeaderboardPanel : MonoBehaviour
             while (SameAccount(owner) && revision == SteamAchievementManager.LeaderboardRevision(_category) &&
                    Time.realtimeSinceStartupAsDouble < nextRefresh)
             {
-                // Steam can deliver persona names after the scores themselves.
+                // Profiles can arrive after the scores themselves.
                 if (loaded)
                     for (var i = 0; i < entries.Count; i++)
-                        SetName(_rows[i], SteamFriends.GetFriendPersonaName(entries[i].m_steamIDUser));
+                        UpdateProfile(_rows[i], entries[i].m_steamIDUser);
                 yield return wait;
             }
             if (!SameAccount(owner))
@@ -234,11 +256,62 @@ public sealed class MenuLeaderboardPanel : MonoBehaviour
             row.Background.color = own ? new Color32(99, 72, 40, 255) : Slate;
             row.Rank.color = own || entry.m_nGlobalRank == 1 ? Gold : Color.white;
             row.Rank.text = "#" + entry.m_nGlobalRank;
-            row.Score.text = entry.m_nScore.ToString("N0");
-            SetName(row, SteamFriends.GetFriendPersonaName(entry.m_steamIDUser));
+            row.Score.text = FormatScore(entry.m_nScore);
+            UpdateProfile(row, entry.m_steamIDUser);
         }
         var status = hasOwnScore ? null : "Finish a run to join the ranking";
         Layout(entries.Count, entries.Count == 0 ? "No scores yet" : status);
+    }
+
+    private static string FormatScore(int score)
+    {
+        long magnitude = System.Math.Abs((long)score);
+        if (magnitude < 1_000)
+            return score.ToString();
+
+        var (unit, suffix) = magnitude switch
+        {
+            >= 1_000_000_000 => (1_000_000_000, "B"),
+            >= 1_000_000 => (1_000_000, "M"),
+            _ => (1_000, "K")
+        };
+        // Truncate before formatting so a score just below a million still shows in thousands.
+        long tenths = (long)score * 10 / unit;
+        return (tenths / 10m).ToString("0.#") + suffix;
+    }
+
+    private static void UpdateProfile(Row row, CSteamID user)
+    {
+        SetName(row, SteamFriends.GetFriendPersonaName(user));
+        int handle = SteamFriends.GetSmallFriendAvatar(user);
+        if (handle == row.AvatarHandle)
+            return;
+
+        ClearAvatar(row);
+        if (handle <= 0 || !SteamUtils.GetImageSize(handle, out uint width, out uint height) ||
+            width == 0 || height == 0)
+            return;
+
+        var pixels = new byte[width * height * 4];
+        if (!SteamUtils.GetImageRGBA(handle, pixels, pixels.Length))
+            return;
+
+        var texture = new Texture2D((int)width, (int)height, TextureFormat.RGBA32, false);
+        texture.wrapMode = TextureWrapMode.Clamp;
+        texture.LoadRawTextureData(pixels);
+        texture.Apply(false, true);
+        row.Avatar.texture = texture;
+        row.Avatar.enabled = true;
+        row.AvatarHandle = handle;
+    }
+
+    private static void ClearAvatar(Row row)
+    {
+        if (row.Avatar.texture != null)
+            Destroy(row.Avatar.texture);
+        row.Avatar.texture = null;
+        row.Avatar.enabled = false;
+        row.AvatarHandle = 0;
     }
 
     private static void SetName(Row row, string nick)
@@ -270,6 +343,9 @@ public sealed class MenuLeaderboardPanel : MonoBehaviour
         StopAllCoroutines();
 #if UNITY_STANDALONE && !DISABLESTEAMWORKS
         ReleaseRequest();
+        foreach (var row in _rows)
+            if (row?.Avatar != null)
+                ClearAvatar(row);
 #endif
     }
 }

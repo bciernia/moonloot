@@ -22,7 +22,6 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
     public CanvasGroup creditsCanvasGroup;
     [SerializeField] private GameObject discordButton;
     [SerializeField] private CanvasGroup discordCanvasGroup;
-    [SerializeField, Min(0.1f)] private float discordFadeDuration = 1.2f;
     public Vector3 creditsTitleOffset = new(0, .5f, 0);
 
     [Header("Camera")]
@@ -55,7 +54,6 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
     private bool isAnimating;
     private bool isMenuPanelOpen;
     private Coroutine characterSelectionTitleRoutine;
-    private Coroutine discordFadeRoutine;
 
 
     [SerializeField]
@@ -103,12 +101,7 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
         creditsCanvasGroup.alpha = 0;
         creditsCanvasGroup.gameObject.SetActive(false);
 
-        if (discordCanvasGroup != null)
-        {
-            discordCanvasGroup.alpha = 0;
-            discordCanvasGroup.interactable = false;
-            discordCanvasGroup.blocksRaycasts = false;
-        }
+        SetShortcutVisibility(discordCanvasGroup, false, 0f);
 
         if(titleRenderer)
         {
@@ -134,18 +127,26 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (rankingGroup == null || rankingButtonGroup == null)
+        float alpha = buttonsCanvasGroup.alpha;
+        var visible = !isMenuPanelOpen && !isShowingCredits &&
+            buttonsPanel.gameObject.activeInHierarchy && alpha > 0.001f;
+        if (!visible && rankingGroup != null && rankingButtonGroup != null && rankingGroup.gameObject.activeSelf)
+            SetRankingOpen(false);
+        if (rankingGroup != null)
+            SetShortcutVisibility(rankingButtonGroup, visible, alpha);
+        SetShortcutVisibility(discordCanvasGroup, visible, alpha);
+    }
+
+    private static void SetShortcutVisibility(CanvasGroup group, bool visible, float alpha)
+    {
+        if (group == null)
             return;
 
-        var visible = !isMenuPanelOpen && !isShowingCredits &&
-            buttonsPanel.gameObject.activeInHierarchy && buttonsCanvasGroup.alpha > 0.001f;
-        if (!visible && rankingGroup.gameObject.activeSelf)
-            SetRankingOpen(false);
-        if (rankingButtonGroup.gameObject.activeSelf != visible)
-            rankingButtonGroup.gameObject.SetActive(visible);
-        rankingButtonGroup.alpha = buttonsCanvasGroup.alpha;
-        rankingButtonGroup.interactable = visible && buttonsCanvasGroup.alpha > 0.9f;
-        rankingButtonGroup.blocksRaycasts = rankingButtonGroup.interactable;
+        if (group.gameObject.activeSelf != visible)
+            group.gameObject.SetActive(visible);
+        group.alpha = alpha;
+        group.interactable = visible && alpha > 0.9f;
+        group.blocksRaycasts = group.interactable;
     }
 
     public void ToggleLeaderboard()
@@ -210,7 +211,6 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
     {
         isAnimating = true;
         isShowingCredits = true;
-        SetDiscordVisible(false);
 
 
         creditsCanvasGroup.gameObject.SetActive(true);
@@ -322,27 +322,12 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
         creditsCanvasGroup.gameObject.SetActive(false);
 
         isShowingCredits = false;
-        SetDiscordVisible(true);
         isAnimating = false;
-    }
-
-    public void SetDiscordVisible(bool isVisible)
-    {
-        isVisible &= !isMenuPanelOpen;
-
-        if (discordCanvasGroup == null)
-            return;
-
-        if (discordFadeRoutine != null)
-            StopCoroutine(discordFadeRoutine);
-
-        discordFadeRoutine = StartCoroutine(FadeDiscord(isVisible ? 1f : 0f));
     }
 
     public void SetMenuPanelOpen(bool isOpen)
     {
         isMenuPanelOpen = isOpen;
-        SetDiscordVisible(!isOpen);
     }
 
 
@@ -389,7 +374,6 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
             yield return null;
         }
 
-        SetDiscordVisible(true);
     }
 
 
@@ -419,28 +403,6 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
         buttonsCanvasGroup.alpha = 1f;
     }
 
-    IEnumerator FadeDiscord(float targetAlpha)
-    {
-        if (discordCanvasGroup == null)
-            yield break;
-
-        discordCanvasGroup.interactable = targetAlpha > 0.99f;
-        discordCanvasGroup.blocksRaycasts = targetAlpha > 0.01f;
-        float startAlpha = discordCanvasGroup.alpha;
-        float elapsed = 0f;
-        float duration = Mathf.Max(0.1f, discordFadeDuration);
-
-        while (elapsed < duration)
-        {
-            float lerp = SmoothStep(elapsed / duration);
-            discordCanvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, lerp);
-            elapsed += Time.deltaTime;
-            yield return null;
-        }
-
-        discordCanvasGroup.alpha = targetAlpha;
-        discordFadeRoutine = null;
-    }
 
 
 

@@ -86,7 +86,7 @@ internal sealed class MenuLeaderboardRequest : IDisposable
             if (personal && (entry.m_steamIDUser != Owner || entry.m_nGlobalRank <= TopCount))
                 continue;
             Entries.Add(entry);
-            SteamFriends.RequestUserInformation(entry.m_steamIDUser, true);
+            SteamFriends.RequestUserInformation(entry.m_steamIDUser, false);
         }
         return true;
     }

@@ -37,7 +37,6 @@ public class MainMenuManager : MonoBehaviour
     private RawImage _characterPreviewImage;
     private NPCHero _selectedHero;
     private bool _isStartingGame;
-    private bool? _discordPanelVisibility;
 
     public static NPCHero SelectedHeroForNewGame { get; private set; }
     public static NPCHero SelectedHeroForTutorialIntro { get; private set; }
@@ -57,7 +56,6 @@ public class MainMenuManager : MonoBehaviour
         InitializeCharacterSelection();
         FindLoadPanel();
         FindOptionsPanel();
-        _discordPanelVisibility = true;
     }
 
     private void Update()
@@ -65,16 +63,10 @@ public class MainMenuManager : MonoBehaviour
         if (SceneManager.GetActiveScene().name != MAIN_MENU || _titleAndButtonsIntro == null)
             return;
 
-        var shouldShowDiscord =
-            (_loadPanel == null || !_loadPanel.activeInHierarchy) &&
-            (_optionsPanel == null || !_optionsPanel.activeInHierarchy) &&
-            (_characterPanel == null || !_characterPanel.gameObject.activeInHierarchy);
-
-        if (_discordPanelVisibility == shouldShowDiscord)
-            return;
-
-        _discordPanelVisibility = shouldShowDiscord;
-        _titleAndButtonsIntro.SetMenuPanelOpen(!shouldShowDiscord);
+        bool panelOpen = (_loadPanel != null && _loadPanel.activeInHierarchy) ||
+            (_optionsPanel != null && _optionsPanel.activeInHierarchy) ||
+            (_characterPanel != null && _characterPanel.gameObject.activeInHierarchy);
+        _titleAndButtonsIntro.SetMenuPanelOpen(panelOpen);
     }
 
     private void OnDestroy()
@@ -113,7 +105,7 @@ public class MainMenuManager : MonoBehaviour
         }
 
         ChangeButtonsVisibility(false);
-        _titleAndButtonsIntro?.SetDiscordVisible(false);
+        _titleAndButtonsIntro?.SetMenuPanelOpen(true);
         _characterPanel.gameObject.SetActive(true);
         StartPanelTransition(_characterPanelVisiblePosition);
         _titleAndButtonsIntro?.SetCharacterSelectionTitle(true);
@@ -134,7 +126,6 @@ public class MainMenuManager : MonoBehaviour
             {
                 _characterPanel.gameObject.SetActive(false);
                 ChangeButtonsVisibility(true);
-                _titleAndButtonsIntro?.SetDiscordVisible(true);
             });
         _titleAndButtonsIntro?.SetCharacterSelectionTitle(false);
     }
