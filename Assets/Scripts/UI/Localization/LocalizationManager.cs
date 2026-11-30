@@ -33,6 +33,7 @@ public sealed class LocalizationManager : MonoBehaviour
         public string Source;
         public string LastApplied;
         public string[] LanguageOverrides;
+        public bool IsLiteral;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -126,6 +127,7 @@ public sealed class LocalizationManager : MonoBehaviour
             _textStates.Add(text, state);
         }
 
+        state.IsLiteral = false;
         state.Source = source ?? string.Empty;
         state.LanguageOverrides = null;
         state.LastApplied = Translate(state.Source);
@@ -143,10 +145,19 @@ public sealed class LocalizationManager : MonoBehaviour
             _textStates.Add(text, state);
         }
 
+        state.IsLiteral = false;
         state.Source = source ?? string.Empty;
         state.LanguageOverrides = languageOverrides;
         state.LastApplied = GetLocalizedStateText(state);
         text.text = state.LastApplied;
+    }
+
+    public void SetLiteralText(TMP_Text text, string value)
+    {
+        if (!_textStates.TryGetValue(text, out var state))
+            _textStates.Add(text, state = new TextState());
+        state.IsLiteral = true;
+        state.Source = state.LastApplied = text.text = value;
     }
 
     public void SetTutorialLocalizedText(TMP_Text text, string key, string fallback)
@@ -321,6 +332,8 @@ public sealed class LocalizationManager : MonoBehaviour
 
     private string GetLocalizedStateText(TextState state)
     {
+        if (state.IsLiteral)
+            return state.Source;
         if (state.LanguageOverrides != null && (int)CurrentLanguage < state.LanguageOverrides.Length)
         {
             var localized = state.LanguageOverrides[(int)CurrentLanguage];
@@ -385,6 +398,16 @@ public sealed class LocalizationManager : MonoBehaviour
     private static Dictionary<string, string[]> BuildTranslations()
     {
         var result = new Dictionary<string, string[]>(System.StringComparer.Ordinal);
+        Add(result, "Najlepsze wyniki", "High scores", "Meilleurs scores", "Mejores puntuaciones", "Punteggi migliori", "Bestenliste", "Лучшие результаты", "Melhores pontuações");
+        Add(result, "Ranking", "Leaderboard", "Classement", "Clasificación", "Classifica", "Rangliste", "Рейтинг", "Classificação");
+        Add(result, "Dołącz do Discorda", "Join Discord", "Rejoindre le Discord", "Unirse a Discord", "Unisciti a Discord", "Discord beitreten", "Вступить в Discord", "Entrar no Discord");
+        Add(result, "Ukryj ranking", "Hide leaderboard", "Masquer le classement", "Ocultar clasificación", "Nascondi classifica", "Rangliste ausblenden", "Скрыть рейтинг", "Ocultar classificação");
+        Add(result, "Punkty", "Points", "Points", "Puntos", "Punti", "Punkte", "Очки", "Pontos");
+        Add(result, "Pobieranie wyników…", "Loading scores…", "Chargement des scores…", "Cargando puntuaciones…", "Caricamento punteggi…", "Bestenliste wird geladen…", "Загрузка результатов…", "Carregando pontuações…");
+        Add(result, "Brak połączenia ze Steam", "Steam is offline", "Steam est hors ligne", "Steam está sin conexión", "Steam è offline", "Steam ist offline", "Steam не в сети", "Steam está offline");
+        Add(result, "Brak wyników", "No scores yet", "Aucun score pour le moment", "Aún no hay puntuaciones", "Nessun punteggio", "Noch keine Einträge", "Пока нет результатов", "Ainda não há pontuações");
+        Add(result, "Wyniki są niedostępne", "Scores unavailable", "Scores indisponibles", "Puntuaciones no disponibles", "Punteggi non disponibili", "Bestenliste nicht verfügbar", "Результаты недоступны", "Pontuações indisponíveis");
+        Add(result, "Ukończ wyprawę, by wejść do rankingu", "Finish a run to join the ranking", "Terminez une partie pour être classé", "Termina una partida para entrar en la clasificación", "Completa una partita per entrare in classifica", "Beende einen Lauf, um in die Rangliste zu kommen", "Завершите забег, чтобы попасть в рейтинг", "Conclua uma partida para entrar no ranking");
         Add(result, "PRZYSPIESZENIE", "SPEED UP", "VITESSE ACCRUE", "MÁS VELOCIDAD", "PIÙ VELOCITÀ", "MEHR TEMPO", "УСКОРЕНИЕ", "MAIS VELOCIDADE");
         Add(result, "SZYBSZE ATAKI", "FASTER ATTACKS", "ATTAQUES RAPIDES", "ATAQUES RÁPIDOS", "ATTACCHI RAPIDI", "SCHNELLERE ANGRIFFE", "БЫСТРЫЕ АТАКИ", "ATAQUES RÁPIDOS");
         Add(result, "WIĘCEJ OBRAŻEŃ", "MORE DAMAGE", "DÉGÂTS ACCRUS", "MÁS DAÑO", "PIÙ DANNI", "MEHR SCHADEN", "БОЛЬШЕ УРОНА", "MAIS DANO");
@@ -427,9 +450,9 @@ public sealed class LocalizationManager : MonoBehaviour
         Add(result, "Specjalne podziękowania dla wszystkich wspierających ten projekt!", "Special thanks to everyone supporting this project!", "Un grand merci à toutes les personnes qui soutiennent ce projet !", "¡Gracias a todas las personas que apoyan este proyecto!", "Un ringraziamento speciale a chiunque sostenga questo progetto!", "Ein besonderer Dank an alle, die dieses Projekt unterstützen!", "Особая благодарность всем, кто поддерживает этот проект!");
         Add(result, "Specjalne podziękowania dla wszystkich wspierających ten projekt!", "Special thanks to all everyone supporting this project!", "Un grand merci à toutes les personnes qui soutiennent ce projet !", "¡Gracias a todas las personas que apoyan este proyecto!", "Un ringraziamento speciale a chiunque sostenga questo progetto!", "Ein besonderer Dank an alle, die dieses Projekt unterstützen!", "Особая благодарность всем, кто поддерживает этот проект!");
         Add(result, "Naciśnij ESC, aby wrócić do menu głównego", "Press ESC to get back to Main Menu", "Appuyez sur ÉCHAP pour revenir au menu principal", "Pulsa ESC para volver al menú principal", "Premi ESC per tornare al menu principale", "Drücke ESC, um zum Hauptmenü zurückzukehren", "Нажмите ESC, чтобы вернуться в главное меню");
-        Add(result, "Powrót", "Return", "Retour", "Volver", "Indietro", "Zurück", "Назад");
+        Add(result, "Powrót", "Return", "Retour", "Volver", "Indietro", "Zurück", "Назад", "Voltar");
         Add(result, "Wróć", "Back", "Retour", "Atrás", "Indietro", "Zurück", "Назад");
-        Add(result, "Start", "Start", "Commencer", "Empezar", "Inizia", "Starten", "Начать");
+        Add(result, "Start", "Start", "Commencer", "Empezar", "Inizia", "Starten", "Начать", "Começar");
         Add(result, "Kontynuuj", "Continue", "Continuer", "Continuar", "Continua", "Weiter", "Продолжить");
         Add(result, "Nowa gra", "New Game", "Nouvelle partie", "Nueva partida", "Nuova partita", "Neues Spiel", "Новая игра");
         Add(result, "Ustawienia", "Settings", "Paramètres", "Ajustes", "Impostazioni", "Einstellungen", "Настройки");
@@ -540,7 +563,7 @@ public sealed class LocalizationManager : MonoBehaviour
         Add(result, "Brak złota", "Not enough gold", "Pas assez d'or", "No tienes suficiente oro", "Oro insufficiente", "Nicht genug Gold", "Недостаточно золота");
         Add(result, "Naciśnij, aby kontynuować", "Press to continue", "Appuyez pour continuer", "Pulsa para continuar", "Premi per continuare", "Zum Fortfahren drücken", "Нажмите, чтобы продолжить");
         Add(result, "Naciśnij, aby interaktować", "Press to interact", "Appuyez pour interagir", "Pulsa para interactuar", "Premi per interagire", "Zum Interagieren drücken", "Нажмите для взаимодействия");
-        Add(result, "Wybierz bohatera", "Choose a hero", "Choisissez un héros", "Elige un héroe", "Scegli un eroe", "Wähle einen Helden", "Выберите героя");
+        Add(result, "Wybierz bohatera", "Choose a hero", "Choisissez un héros", "Elige un héroe", "Scegli un eroe", "Wähle einen Helden", "Выберите героя", "Escolha um herói");
         Add(result, "Wiedza Aulli", "Aulla's Knowledge", "Le savoir d'Aulla", "El conocimiento de Aulla", "La conoscenza di Aulla", "Aullas Wissen", "Знания Ауллы");
         Add(result, "Znajdź portal", "Find the portal", "Trouve le portail", "Encuentra el portal", "Trova il portale", "Finde das Portal", "Найди портал");
         Add(result, "Biegłeś nocą przez las w poszukiwaniu schronienia, niestety potwory zdążyły cię dogonić. Znajdź kryształy Aulli, żeby dowiedzieć się, gdzie jest najbliższa wioska.", "You ran through the forest at night looking for shelter, but the monsters caught up with you. Find Aulla's crystals to learn where the nearest village is.", "Tu as couru dans la forêt pendant la nuit à la recherche d'un abri, mais les monstres t'ont rattrapé. Trouve les cristaux d'Aulla pour découvrir où se trouve le village le plus proche.", "Corriste por el bosque de noche buscando refugio, pero los monstruos te alcanzaron. Encuentra los cristales de Aulla para averiguar dónde está la aldea más cercana.", "Hai corso nella foresta di notte in cerca di riparo, ma i mostri ti hanno raggiunto. Trova i cristalli di Aulla per scoprire dove si trova il villaggio più vicino.", "Du bist nachts auf der Suche nach einem Unterschlupf durch den Wald gerannt, doch die Monster haben dich eingeholt. Finde Aullas Kristalle, um herauszufinden, wo das nächste Dorf liegt.", "Ночью ты бежал через лес в поисках укрытия, но монстры настигли тебя. Найди кристаллы Ауллы, чтобы узнать, где находится ближайшая деревня.");

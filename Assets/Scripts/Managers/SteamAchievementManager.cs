@@ -9,6 +9,13 @@ public sealed class SteamAchievementManager : MonoBehaviour
 {
     [SerializeField] private EnemyStatsSO _udros;
 
+    public static void SubmitRunScore(int score)
+    {
+#if UNITY_STANDALONE && !DISABLESTEAMWORKS
+        _instance?._leaderboard?.Queue(score);
+#endif
+    }
+
 #if UNITY_STANDALONE && !DISABLESTEAMWORKS
     private const uint DemoAppId = 4761780;
     private const string DefeatUdros = "ARC_DEFEAT_UDROS";
@@ -16,7 +23,10 @@ public sealed class SteamAchievementManager : MonoBehaviour
     private const double RetrySeconds = 60;
 
     private static SteamAchievementManager _instance;
+    internal static bool LeaderboardOnline => _instance != null && _instance._leaderboard != null && SteamUser.BLoggedOn();
+    internal static uint LeaderboardRevision => _instance?._leaderboard?.Revision ?? 0;
     private Callback<UserStatsStored_t> _statsStored;
+    private SteamLeaderboardScores _leaderboard;
     private string _pendingKey;
     private bool _pending;
     private bool _storeSubmitted;
@@ -65,6 +75,7 @@ public sealed class SteamAchievementManager : MonoBehaviour
         }
 
         _statsStored = Callback<UserStatsStored_t>.Create(OnStatsStored);
+        _leaderboard = new SteamLeaderboardScores(appId);
         _pendingKey = $"Steam.Pending.{appId}.{SteamUser.GetSteamID().m_SteamID}.{DefeatUdros}";
         _pending = PlayerPrefs.HasKey(_pendingKey);
         EnemyEvents.EnemyKilled += OnEnemyKilled;
@@ -88,6 +99,7 @@ public sealed class SteamAchievementManager : MonoBehaviour
     private void Update()
     {
         SteamAPI.RunCallbacks();
+        _leaderboard.Update();
         if (_pending && Time.realtimeSinceStartupAsDouble >= _nextAttempt)
             SubmitUnlock();
     }
@@ -127,6 +139,7 @@ public sealed class SteamAchievementManager : MonoBehaviour
         EnemyEvents.EnemyKilled -= OnEnemyKilled;
         if (_statsStored != null)
         {
+            _leaderboard.Dispose();
             _statsStored.Dispose();
             SteamAPI.Shutdown();
         }

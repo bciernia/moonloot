@@ -42,6 +42,7 @@ public class DeathScreenManager : Singleton<DeathScreenManager>
         deathScreen.SetActive(true);
         SetLabel(topLabel, title);
         SetLabel(scoreLabel, $"SCORE: {score}");
+        SteamAchievementManager.SubmitRunScore(score);
 
         var player = Player.Instance;
         if (runSummaryPrefab != null && CombatStatsManager.Instance != null)

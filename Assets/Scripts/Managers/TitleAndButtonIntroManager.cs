@@ -12,6 +12,11 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
     public CanvasGroup buttonsCanvasGroup;
     public RectTransform buttonsPanel;
 
+    [Header("Leaderboard")]
+    [SerializeField] private CanvasGroup rankingGroup;
+    [SerializeField] private CanvasGroup rankingButtonGroup;
+    [SerializeField] private TMP_Text rankingButtonLabel;
+
     [Header("Credits")]
     public Transform creditsCameraPoint;
     public CanvasGroup creditsCanvasGroup;
@@ -61,6 +66,14 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
     void Start()
     {
         version.text = $"v{Application.version}";
+        if (rankingGroup != null && rankingButtonGroup != null)
+        {
+            rankingGroup.gameObject.SetActive(false);
+            rankingButtonGroup.gameObject.SetActive(false);
+            var leaderboard = rankingGroup.gameObject.AddComponent<MenuLeaderboardPanel>();
+            leaderboard.Build(version.font);
+            SetRankingOpen(false);
+        }
 
         if (discordCanvasGroup == null && discordButton != null)
         {
@@ -112,8 +125,43 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
 
     void Update()
     {
-        if(isShowingCredits && Input.GetKeyDown(KeyCode.Escape))
+        if (!Input.GetKeyDown(KeyCode.Escape)) return;
+        if (rankingGroup != null && rankingGroup.gameObject.activeSelf)
+            SetRankingOpen(false);
+        else if(isShowingCredits)
             CloseCredits();
+    }
+
+    private void LateUpdate()
+    {
+        if (rankingGroup == null || rankingButtonGroup == null)
+            return;
+
+        var visible = !isMenuPanelOpen && !isShowingCredits &&
+            buttonsPanel.gameObject.activeInHierarchy && buttonsCanvasGroup.alpha > 0.001f;
+        if (!visible && rankingGroup.gameObject.activeSelf)
+            SetRankingOpen(false);
+        if (rankingButtonGroup.gameObject.activeSelf != visible)
+            rankingButtonGroup.gameObject.SetActive(visible);
+        rankingButtonGroup.alpha = buttonsCanvasGroup.alpha;
+        rankingButtonGroup.interactable = visible && buttonsCanvasGroup.alpha > 0.9f;
+        rankingButtonGroup.blocksRaycasts = rankingButtonGroup.interactable;
+    }
+
+    public void ToggleLeaderboard()
+    {
+        if (rankingGroup != null && !isShowingCredits && !isMenuPanelOpen)
+            SetRankingOpen(!rankingGroup.gameObject.activeSelf);
+    }
+
+    private void SetRankingOpen(bool open)
+    {
+        rankingGroup.gameObject.SetActive(open);
+        var caption = open ? "Hide leaderboard" : "Leaderboard";
+        if (LocalizationManager.Instance != null)
+            LocalizationManager.Instance.SetLocalizedText(rankingButtonLabel, caption);
+        else
+            rankingButtonLabel.text = caption;
     }
 
     public void SetCharacterSelectionTitle(bool isSelectingCharacter)
@@ -269,8 +317,9 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
         }
 
 
+        buttonsPanel.anchoredPosition = buttonsEndPos;
+        buttonsCanvasGroup.alpha = 1f;
         creditsCanvasGroup.gameObject.SetActive(false);
-
 
         isShowingCredits = false;
         SetDiscordVisible(true);
@@ -366,6 +415,8 @@ public class TitleAndButtonsIntro2D : MonoBehaviour
             t += Time.deltaTime;
             yield return null;
         }
+        buttonsPanel.anchoredPosition = buttonsEndPos;
+        buttonsCanvasGroup.alpha = 1f;
     }
 
     IEnumerator FadeDiscord(float targetAlpha)

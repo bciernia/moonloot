@@ -14,7 +14,7 @@ public class SettingsManager : Singleton<SettingsManager>
 
         AimMode = (AimMode)PlayerPrefs.GetInt(
             AimModeKey,
-            (int)AimMode.Keyboard);
+            (int)AimMode.Mouse);
     }
 
     public void SetAimMode(int value)

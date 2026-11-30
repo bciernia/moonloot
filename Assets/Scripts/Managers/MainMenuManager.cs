@@ -315,16 +315,25 @@ public class MainMenuManager : MonoBehaviour
         var animator = _characterPreviewInstance.GetComponentInChildren<Animator>(true);
         if (animator != null && !string.IsNullOrWhiteSpace(_idleStateName))
         {
-            animator.Play(_idleStateName, 0, 0f);
+            // The NPC idle blends use (1, 1) for the right-facing pose shown in the menu.
+            foreach (var parameter in animator.parameters)
+            {
+                if (parameter.type == AnimatorControllerParameterType.Float &&
+                    (parameter.name == "MovingX" || parameter.name == "MovingY"))
+                    animator.SetFloat(parameter.nameHash, 1f);
+            }
+            int idle = Animator.StringToHash(_idleStateName);
+            if (animator.HasState(0, idle))
+                animator.Play(idle, 0, 0f);
             animator.Update(0f);
         }
 
-        var renderers = _characterPreviewInstance.GetComponentsInChildren<SpriteRenderer>(true);
+        var renderers = _characterPreviewInstance.GetComponentsInChildren<SpriteRenderer>();
         var visibleRenderers = new List<SpriteRenderer>();
         var previewMaterial = GetCharacterPreviewMaterial();
         foreach (var spriteRenderer in renderers)
         {
-            if (spriteRenderer.sprite != null)
+            if (spriteRenderer.enabled && spriteRenderer.sprite != null)
             {
                 if (previewMaterial != null)
                     spriteRenderer.sharedMaterial = previewMaterial;
@@ -343,6 +352,21 @@ public class MainMenuManager : MonoBehaviour
         var bounds = visibleRenderers[0].bounds;
         for (var i = 1; i < visibleRenderers.Count; i++)
             bounds.Encapsulate(visibleRenderers[i].bounds);
+
+        var body = _characterPreviewInstance.GetComponent<SpriteRenderer>();
+        var crop = hero.MenuPreviewRect;
+        if (body != null && body.enabled && body.sprite != null && crop.width > 0f && crop.height > 0f)
+        {
+            // Idle sheets include transparent margins. Only the body determines this camera's frame.
+            var sprite = body.sprite;
+            Vector2 size = Vector2.Scale(sprite.rect.size, crop.size) / sprite.pixelsPerUnit;
+            Vector2 localCenter = (Vector2.Scale(sprite.rect.size, crop.center) - sprite.pivot) / sprite.pixelsPerUnit;
+            if (body.flipX) localCenter.x = -localCenter.x;
+            if (body.flipY) localCenter.y = -localCenter.y;
+            var scale = body.transform.lossyScale;
+            bounds = new Bounds(body.transform.TransformPoint(localCenter),
+                new Vector3(size.x * Mathf.Abs(scale.x), size.y * Mathf.Abs(scale.y), 0f));
+        }
 
         var center = bounds.center;
         _characterPreviewCamera.transform.position = center + Vector3.back * 20f;
@@ -397,6 +421,7 @@ public class MainMenuManager : MonoBehaviour
         if (_characterPreviewTexture == null)
         {
             _characterPreviewTexture = new RenderTexture(512, 512, 16, RenderTextureFormat.ARGB32);
+            _characterPreviewTexture.filterMode = FilterMode.Point;
             _characterPreviewTexture.Create();
         }
 
