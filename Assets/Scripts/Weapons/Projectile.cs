@@ -89,7 +89,10 @@ public class Projectile : MonoBehaviour
         if (other.gameObject == _lastHitTarget)
             return;
 
-        SoundManager.Instance.PlaySound(ProjectileSo.HitSound);
+        if (IsEnemy)
+            SoundManager.Instance?.PlayEnemyImpact(ProjectileSo.HitSound, transform.position);
+        else
+            SoundManager.Instance.PlaySound(ProjectileSo.HitSound);
 
         other.GetComponent<IDamageable>()?.TakeDamage(Mathf.Round(Damage), Shooter.transform);
         other.GetComponent<KnockBack>()?.GetKnockedBack(transform, ProjectileSo.KnockBackThrust);

@@ -13,6 +13,9 @@ using Random = UnityEngine.Random;
 public class SoundManager : Singleton<SoundManager>
 {
     [SerializeField] private AudioMixer _audioMixer;
+    [SerializeField] private AudioMixerGroup _enemyMixerGroup;
+    private EnemySoundPool _enemySounds;
+    private bool _endMusicPlaying;
     
     [SerializeField] private Tilemap _map;
     [SerializeField] private List<TileSoundSO> _tileSounds;
@@ -45,10 +48,12 @@ public class SoundManager : Singleton<SoundManager>
     protected override void Awake()
     {
         base.Awake();
+        if (Instance != this) return;
 
         _sfxSources = _sfxSourcesParent
             .GetComponentsInChildren<AudioSource>(true)
             .ToList();
+        _enemySounds = new EnemySoundPool(transform, _enemyMixerGroup);
 
         _dataFromTile = new Dictionary<TileBase, TileSoundSO>();
 
@@ -145,6 +150,7 @@ public class SoundManager : Singleton<SoundManager>
 
     public void PlayCombatMusic()
     {
+        _endMusicPlaying = false;
         if (_combatMusicList.Count == 0)
             return;
 
@@ -231,15 +237,10 @@ public class SoundManager : Singleton<SoundManager>
         var gridPosition = _map.WorldToCell(worldPosition);
         
         var tile = _map.GetTile(gridPosition);
-        var index = 0;
-        if (_dataFromTile[tile]?.Clips != null)
-        {
-            index = Random.Range(0, _dataFromTile[tile].Clips.Length);
-        }
-        
-        var currentFloorClip = _dataFromTile[tile]?.Clips[index];
-
-        return currentFloorClip;
+        if (tile == null || !_dataFromTile.TryGetValue(tile, out var sounds) ||
+            sounds.Clips == null || sounds.Clips.Length == 0)
+            return null;
+        return sounds.Clips[Random.Range(0, sounds.Clips.Length)];
     }
 
     private AudioClip[] GetSoundsByType(SoundType type)
@@ -252,7 +253,7 @@ public class SoundManager : Singleton<SoundManager>
             }
         }
 
-        Debug.LogWarning($"Brak dźwięków dla typu: {type}");
+        Debug.LogWarning($"Brak dĹşwiÄ™kĂłw dla typu: {type}");
         return _soundList[0].Sounds;
     }
 
@@ -278,6 +279,19 @@ public class SoundManager : Singleton<SoundManager>
         fallback.PlayOneShot(clip);
     }
 
+    internal void PlayEnemySound(AudioClip clip, Vector2 position, EnemySoundKind kind, bool boss)
+    {
+        if (!_endMusicPlaying && Player.Instance != null)
+            _enemySounds?.Play(clip, position, Player.Instance.transform.position, kind, boss);
+    }
+
+    internal void PlayEnemyImpact(SoundType sound, Vector2 position)
+    {
+        var clips = GetSoundsByType(sound);
+        if (clips != null && clips.Length > 0)
+            PlayEnemySound(clips[Random.Range(0, clips.Length)], position, EnemySoundKind.Hit, false);
+    }
+
     public float CalculateDistFromPlayerForVolume(Vector2 worldPosition)
     {
         var distance = Vector2.Distance(Player.Instance.transform.position, worldPosition);
@@ -296,12 +310,16 @@ public class SoundManager : Singleton<SoundManager>
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        _enemySounds?.Stop();
+        _endMusicPlaying = false;
         FindMapForSoundManager();
         PlayMusic(scene.name);
     }
     
     public void PlayDeathMusic()
     {
+        _endMusicPlaying = true;
+        _enemySounds?.Stop();
         StopAllCoroutines();
 
         _isInCombat = false;
@@ -321,6 +339,8 @@ public class SoundManager : Singleton<SoundManager>
 
     public void PlayWinMusic()
     {
+        _endMusicPlaying = true;
+        _enemySounds?.Stop();
         StopAllCoroutines();
 
         _isInCombat = false;

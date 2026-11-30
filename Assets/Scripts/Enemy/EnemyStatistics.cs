@@ -173,7 +173,7 @@ public class EnemyStatistics : MonoBehaviour, IDamageable, IHealable, IRootable,
             _rb2D.angularVelocity = 0f;
             _rb2D.simulated = false;
             
-            //TODO używane przy zapisywaniu martwych miedzy scenami
+            //TODO uĹĽywane przy zapisywaniu martwych miedzy scenami
             //EnemyStateManager.Instance.MarkEnemyDead(_enemyBrain.EnemyID);
             TryTriggerDeathEffect();
             _enemyLoot.DropItems();
@@ -194,7 +194,7 @@ public class EnemyStatistics : MonoBehaviour, IDamageable, IHealable, IRootable,
             
             HordeManager.Instance.OnEnemyKilled(IsElite, IsBoss);
             StartCoroutine(HandleDeathAnimation());
-            //TODO po otrzymaniu obrażen, zwiększyć na kilka sekund chase range innych postaci
+            //TODO po otrzymaniu obraĹĽen, zwiÄ™kszyÄ‡ na kilka sekund chase range innych postaci
         }
         else
         {
@@ -268,13 +268,8 @@ public class EnemyStatistics : MonoBehaviour, IDamageable, IHealable, IRootable,
                 5f);
         }
         
-        if (data.Sound != null)
-        {
-            AudioSource.PlayClipAtPoint(
-                data.Sound,
-                startPos);
-        }
-        
+        SoundManager.Instance?.PlayEnemySound(data.Sound, startPos, EnemySoundKind.Special, IsBoss);
+
         var direction = (transform.position - attacker.position).normalized;
         var targetPos = transform.position + direction * distance;
         transform.position = targetPos;
@@ -376,6 +371,7 @@ public class EnemyStatistics : MonoBehaviour, IDamageable, IHealable, IRootable,
                 Vector3.one * _selectedDeathEffect.Radius;
         }
 
+        SoundManager.Instance?.PlayEnemySound(data.Sound, transform.position, EnemySoundKind.Special, IsBoss);
         var hits = Physics2D.OverlapCircleAll(
             transform.position,
             _selectedDeathEffect.Radius);
@@ -396,7 +392,6 @@ public class EnemyStatistics : MonoBehaviour, IDamageable, IHealable, IRootable,
                 * nightMultiplier
                 * _deathEffectDamageMultiplier;
 
-            SoundManager.Instance.PlaySound(data.Sound);
             
             hit.GetComponent<IDamageable>()
                 ?.TakeDamage(
@@ -490,6 +485,7 @@ public class EnemyStatistics : MonoBehaviour, IDamageable, IHealable, IRootable,
                 Vector3.one * _selectedDeathEffect.Radius;
         }
 
+        SoundManager.Instance?.PlayEnemySound(data.Sound, transform.position, EnemySoundKind.Special, IsBoss);
         var hits = Physics2D.OverlapCircleAll(
             transform.position,
             _selectedDeathEffect.Radius);
@@ -515,7 +511,6 @@ public class EnemyStatistics : MonoBehaviour, IDamageable, IHealable, IRootable,
                     damage,
                     transform);
 
-            SoundManager.Instance.PlaySound(data.Sound);
             
             data.PoisonEffect
                 ?.Apply(
@@ -551,6 +546,7 @@ public class EnemyStatistics : MonoBehaviour, IDamageable, IHealable, IRootable,
                 Vector3.one * _selectedDeathEffect.Radius;
         }
 
+        SoundManager.Instance?.PlayEnemySound(data.Sound, transform.position, EnemySoundKind.Special, IsBoss);
         var hits = Physics2D.OverlapCircleAll(
             transform.position,
             _selectedDeathEffect.Radius);
@@ -576,7 +572,6 @@ public class EnemyStatistics : MonoBehaviour, IDamageable, IHealable, IRootable,
                     damage,
                     transform);
             
-            SoundManager.Instance.PlaySound(data.Sound);
 
             data.FreezingEffect
                 ?.Apply(
