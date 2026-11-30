@@ -21,13 +21,17 @@ public sealed class MenuLeaderboardPanel : MonoBehaviour
     private RectTransform _panel;
     private VerticalLayoutGroup _layout;
     private TMP_Text _status;
+    private RunLeaderboard _category = RunLeaderboard.NoLoad;
+    private Image _noLoadTab;
+    private Image _loadedTab;
+    private const int ListTopPadding = 84;
 
     internal void Build(TMP_FontAsset font)
     {
         _panel = (RectTransform)transform;
         var list = (RectTransform)transform.Find("Ranking");
         _layout = list.GetComponent<VerticalLayoutGroup>();
-        _layout.padding = new RectOffset(8, 8, 42, 8);
+        _layout.padding = new RectOffset(8, 8, ListTopPadding, 8);
         _layout.spacing = 3;
         list.offsetMin = new Vector2(10, 10);
         list.offsetMax = new Vector2(-10, -10);
@@ -36,8 +40,8 @@ public sealed class MenuLeaderboardPanel : MonoBehaviour
         backdrop.sprite = null;
         backdrop.color = new Color32(27, 23, 32, 255);
         var group = GetComponent<CanvasGroup>();
-        group.interactable = false;
-        group.blocksRaycasts = false;
+        group.interactable = true;
+        group.blocksRaycasts = true;
 
         // The scene supplies five empty row backgrounds. The sixth is for the player's rank.
         Instantiate(list.GetChild(0).gameObject, list).name = "Personal score";
@@ -56,11 +60,50 @@ public sealed class MenuLeaderboardPanel : MonoBehaviour
         Header(title, "High scores");
         var score = Label(_panel, "Score heading", font, .70f, .96f, 18, TextAlignmentOptions.MidlineRight);
         Header(score, "Points");
+        _noLoadTab = CreateTab(font, "Without loading", RunLeaderboard.NoLoad, 0, .5f);
+        _loadedTab = CreateTab(font, "From a save", RunLeaderboard.Loaded, .5f, 1);
+        UpdateTabColors();
         _status = Label(_panel, "Status", font, .04f, .96f, 18, TextAlignmentOptions.Center);
         var rect = _status.rectTransform;
         rect.anchorMax = new Vector2(rect.anchorMax.x, 0);
         rect.offsetMin = new Vector2(8, 14);
         rect.offsetMax = new Vector2(-8, 49);
+    }
+
+    private Image CreateTab(TMP_FontAsset font, string caption, RunLeaderboard category, float left, float right)
+    {
+        var tab = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(Button));
+        tab.layer = gameObject.layer;
+        var image = tab.GetComponent<Image>();
+        var rect = image.rectTransform;
+        rect.SetParent(_panel, false);
+        rect.anchorMin = new Vector2(left, 1);
+        rect.anchorMax = new Vector2(right, 1);
+        rect.offsetMin = new Vector2(left == 0 ? 16 : 3, -85);
+        rect.offsetMax = new Vector2(right == 1 ? -16 : -3, -49);
+        var button = tab.GetComponent<Button>();
+        button.targetGraphic = image;
+        button.onClick.AddListener(() => SelectTab(category));
+        Localize(Label(rect, "Caption", font, 0, 1, 18, TextAlignmentOptions.Center), caption);
+        return image;
+    }
+
+    private void SelectTab(RunLeaderboard category)
+    {
+        if (_category == category)
+            return;
+
+        StopRefresh();
+        _category = category;
+        UpdateTabColors();
+        StartCoroutine(Refresh());
+    }
+
+    private void UpdateTabColors()
+    {
+        var selected = new Color32(125, 85, 40, 255);
+        _noLoadTab.color = _category == RunLeaderboard.NoLoad ? selected : Slate;
+        _loadedTab.color = _category == RunLeaderboard.Loaded ? selected : Slate;
     }
 
     private static TMP_Text Label(RectTransform parent, string objectName, TMP_FontAsset font,
@@ -113,9 +156,9 @@ public sealed class MenuLeaderboardPanel : MonoBehaviour
         _status.gameObject.SetActive(showStatus);
         if (showStatus)
             Localize(_status, status);
-        _layout.padding = new RectOffset(8, 8, 42, showStatus ? 51 : 8);
+        _layout.padding = new RectOffset(8, 8, ListTopPadding, showStatus ? 51 : 8);
         _panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
-            62 + count * 43 + (showStatus ? 43 : 0));
+            20 + ListTopPadding + count * 43 + (showStatus ? 43 : 0));
     }
 
     private void OnEnable()
@@ -138,10 +181,10 @@ public sealed class MenuLeaderboardPanel : MonoBehaviour
             }
 
             var owner = SteamUser.GetSteamID();
-            var revision = SteamAchievementManager.LeaderboardRevision;
+            var revision = SteamAchievementManager.LeaderboardRevision(_category);
             if (!_rows[0].Background.gameObject.activeSelf)
                 Layout(0, "Loading scores…");
-            _request = new MenuLeaderboardRequest(owner);
+            _request = new MenuLeaderboardRequest(owner, _category);
             var deadline = Time.realtimeSinceStartupAsDouble + 15;
             while (!_request.Finished && Time.realtimeSinceStartupAsDouble < deadline && SameAccount(owner))
                 yield return wait;
@@ -155,7 +198,7 @@ public sealed class MenuLeaderboardPanel : MonoBehaviour
                 Layout(0, "Scores unavailable");
 
             var nextRefresh = Time.realtimeSinceStartupAsDouble + (loaded ? 60 : 15);
-            while (SameAccount(owner) && revision == SteamAchievementManager.LeaderboardRevision &&
+            while (SameAccount(owner) && revision == SteamAchievementManager.LeaderboardRevision(_category) &&
                    Time.realtimeSinceStartupAsDouble < nextRefresh)
             {
                 // Steam can deliver persona names after the scores themselves.
@@ -220,7 +263,9 @@ public sealed class MenuLeaderboardPanel : MonoBehaviour
     }
 #endif
 
-    private void OnDisable()
+    private void OnDisable() => StopRefresh();
+
+    private void StopRefresh()
     {
         StopAllCoroutines();
 #if UNITY_STANDALONE && !DISABLESTEAMWORKS

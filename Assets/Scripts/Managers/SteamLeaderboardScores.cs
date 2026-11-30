@@ -2,10 +2,22 @@
 using System;
 using Steamworks;
 using UnityEngine;
+#endif
 
+internal enum RunLeaderboard
+{
+    NoLoad,
+    Loaded
+}
+
+#if UNITY_STANDALONE && !DISABLESTEAMWORKS
 internal sealed class SteamLeaderboardScores : IDisposable
 {
-    internal const string BoardName = "MOONLOOT_DEMO_HIGH_SCORE";
+    internal static string NameFor(RunLeaderboard category) =>
+        category == RunLeaderboard.NoLoad ? "MOONLOOT_DEMO_NO_LOAD" : "MOONLOOT_DEMO_LOADED";
+
+    private readonly string _boardName;
+    internal bool UploadInFlight => _upload.IsActive() && Time.realtimeSinceStartupAsDouble < _nextAttempt;
     public uint Revision { get; private set; }
     private const double RetrySeconds = 65;
     private readonly uint _appId;
@@ -19,9 +31,10 @@ internal sealed class SteamLeaderboardScores : IDisposable
     private double _nextCheck;
     private double _nextAttempt;
 
-    public SteamLeaderboardScores(uint appId)
+    public SteamLeaderboardScores(uint appId, string boardName)
     {
         _appId = appId;
+        _boardName = boardName;
         _find = CallResult<LeaderboardFindResult_t>.Create(OnFound);
         _upload = CallResult<LeaderboardScoreUploaded_t>.Create(OnUploaded);
     }
@@ -49,7 +62,7 @@ internal sealed class SteamLeaderboardScores : IDisposable
         _owner = owner;
         _board = default;
         _nextAttempt = 0;
-        _key = owner.IsValid() ? $"Steam.Pending.{_appId}.{owner.m_SteamID}.{BoardName}" : null;
+        _key = owner.IsValid() ? $"Steam.Pending.{_appId}.{owner.m_SteamID}.{_boardName}" : null;
         _pending = _key != null && PlayerPrefs.HasKey(_key) ? PlayerPrefs.GetInt(_key) : (int?)null;
     }
 
@@ -70,7 +83,7 @@ internal sealed class SteamLeaderboardScores : IDisposable
         _upload.Cancel();
         if (_board.m_SteamLeaderboard == 0)
         {
-            _find.Set(SteamUserStats.FindLeaderboard(BoardName));
+            _find.Set(SteamUserStats.FindLeaderboard(_boardName));
             return;
         }
 
@@ -104,7 +117,7 @@ internal sealed class SteamLeaderboardScores : IDisposable
         }
 
         Revision++;
-        Debug.Log($"Steam confirmed {BoardName} submission ({_submitted} points).");
+        Debug.Log($"Steam confirmed {_boardName} submission ({_submitted} points).");
     }
 
     public void Dispose()

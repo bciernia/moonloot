@@ -399,6 +399,8 @@ public sealed class LocalizationManager : MonoBehaviour
     {
         var result = new Dictionary<string, string[]>(System.StringComparer.Ordinal);
         Add(result, "Najlepsze wyniki", "High scores", "Meilleurs scores", "Mejores puntuaciones", "Punteggi migliori", "Bestenliste", "Лучшие результаты", "Melhores pontuações");
+        Add(result, "Bez wczytywania", "Without loading", "Sans chargement", "Sin cargar partida", "Senza caricare", "Ohne Neuladen", "Без загрузки", "Sem carregar");
+        Add(result, "Po wczytaniu", "From a save", "Partie reprise", "Partida reanudada", "Partita ripresa", "Aus Spielstand", "Из сохранения", "De um jogo salvo");
         Add(result, "Ranking", "Leaderboard", "Classement", "Clasificación", "Classifica", "Rangliste", "Рейтинг", "Classificação");
         Add(result, "Dołącz do Discorda", "Join Discord", "Rejoindre le Discord", "Unirse a Discord", "Unisciti a Discord", "Discord beitreten", "Вступить в Discord", "Entrar no Discord");
         Add(result, "Ukryj ranking", "Hide leaderboard", "Masquer le classement", "Ocultar clasificación", "Nascondi classifica", "Rangliste ausblenden", "Скрыть рейтинг", "Ocultar classificação");

@@ -7,6 +7,10 @@ using UnityEngine.SceneManagement;
 public class SaveLoadManager : Singleton<SaveLoadManager>
 {
     public const int MaxSaveSlots = 15;
+    internal static RunLeaderboard? CurrentRunLeaderboard { get; private set; }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetRunLeaderboard() => CurrentRunLeaderboard = null;
     [SerializeField] private ES3SlotManager slotManager;
 
     private ES3Settings CurrentSettings
@@ -107,6 +111,7 @@ public class SaveLoadManager : Singleton<SaveLoadManager>
             OutfitManager.HeroOutfitSaveKey,
             OutfitManager.GetOutfitSaveId(startingHeroOutfit),
             CurrentSettings);
+        CurrentRunLeaderboard = RunLeaderboard.NoLoad;
         return true;
     }
 
@@ -179,10 +184,20 @@ public class SaveLoadManager : Singleton<SaveLoadManager>
         if (TutorialManager.Instance != null)
             TutorialManager.Instance.BeginLoadingSeenTutorials();
 
-        await LoadingSceneManager.Instance.LoadScene(
-            sceneName,
-            true);
-
+        // Gameplay can resume before the transition's final delay finishes.
+        var previousScene = SceneManager.GetActiveScene();
+        var previousCategory = CurrentRunLeaderboard;
+        CurrentRunLeaderboard = RunLeaderboard.Loaded;
+        try
+        {
+            await LoadingSceneManager.Instance.LoadScene(sceneName, true);
+        }
+        catch
+        {
+            if (SceneManager.GetActiveScene() == previousScene)
+                CurrentRunLeaderboard = previousCategory;
+            throw;
+        }
         if (HordeManager.Instance != null && ES3.KeyExists("CurrentNight", settings))
             HordeManager.Instance.currentHorde = ES3.Load<int>("CurrentNight", settings);
 

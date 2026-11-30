@@ -17,13 +17,13 @@ internal sealed class MenuLeaderboardRequest : IDisposable
     private readonly CallResult<LeaderboardScoresDownloaded_t> _top;
     private readonly CallResult<LeaderboardScoresDownloaded_t> _own;
 
-    internal MenuLeaderboardRequest(CSteamID owner)
+    internal MenuLeaderboardRequest(CSteamID owner, RunLeaderboard category)
     {
         Owner = owner;
         _find = CallResult<LeaderboardFindResult_t>.Create(OnFound);
         _top = CallResult<LeaderboardScoresDownloaded_t>.Create(OnTop);
         _own = CallResult<LeaderboardScoresDownloaded_t>.Create(OnOwn);
-        Bind(_find, SteamUserStats.FindLeaderboard(SteamLeaderboardScores.BoardName));
+        Bind(_find, SteamUserStats.FindLeaderboard(SteamLeaderboardScores.NameFor(category)));
     }
 
     private void Bind<T>(CallResult<T> result, SteamAPICall_t handle) where T : struct

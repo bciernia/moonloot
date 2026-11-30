@@ -12,7 +12,8 @@ public sealed class SteamAchievementManager : MonoBehaviour
     public static void SubmitRunScore(int score)
     {
 #if UNITY_STANDALONE && !DISABLESTEAMWORKS
-        _instance?._leaderboard?.Queue(score);
+        if (SaveLoadManager.CurrentRunLeaderboard is RunLeaderboard category)
+            _instance?._leaderboards?[(int)category].Queue(score);
 #endif
     }
 
@@ -23,10 +24,11 @@ public sealed class SteamAchievementManager : MonoBehaviour
     private const double RetrySeconds = 60;
 
     private static SteamAchievementManager _instance;
-    internal static bool LeaderboardOnline => _instance != null && _instance._leaderboard != null && SteamUser.BLoggedOn();
-    internal static uint LeaderboardRevision => _instance?._leaderboard?.Revision ?? 0;
+    internal static bool LeaderboardOnline => _instance != null && _instance._leaderboards != null && SteamUser.BLoggedOn();
+    internal static uint LeaderboardRevision(RunLeaderboard category) =>
+        _instance?._leaderboards?[(int)category].Revision ?? 0;
     private Callback<UserStatsStored_t> _statsStored;
-    private SteamLeaderboardScores _leaderboard;
+    private SteamLeaderboardScores[] _leaderboards;
     private string _pendingKey;
     private bool _pending;
     private bool _storeSubmitted;
@@ -75,7 +77,13 @@ public sealed class SteamAchievementManager : MonoBehaviour
         }
 
         _statsStored = Callback<UserStatsStored_t>.Create(OnStatsStored);
-        _leaderboard = new SteamLeaderboardScores(appId);
+        _leaderboards = new[]
+        {
+            new SteamLeaderboardScores(appId, SteamLeaderboardScores.NameFor(RunLeaderboard.NoLoad)),
+            new SteamLeaderboardScores(appId, SteamLeaderboardScores.NameFor(RunLeaderboard.Loaded)),
+            // Finish any upload cached by an older build on its original board.
+            new SteamLeaderboardScores(appId, "MOONLOOT_DEMO_HIGH_SCORE")
+        };
         _pendingKey = $"Steam.Pending.{appId}.{SteamUser.GetSteamID().m_SteamID}.{DefeatUdros}";
         _pending = PlayerPrefs.HasKey(_pendingKey);
         EnemyEvents.EnemyKilled += OnEnemyKilled;
@@ -99,7 +107,7 @@ public sealed class SteamAchievementManager : MonoBehaviour
     private void Update()
     {
         SteamAPI.RunCallbacks();
-        _leaderboard.Update();
+        UpdateLeaderboards();
         if (_pending && Time.realtimeSinceStartupAsDouble >= _nextAttempt)
             SubmitUnlock();
     }
@@ -110,6 +118,20 @@ public sealed class SteamAchievementManager : MonoBehaviour
         _storeSubmitted = SteamUserStats.SetAchievement(DefeatUdros) && SteamUserStats.StoreStats();
         if (!_storeSubmitted)
             Debug.LogWarning($"Steam could not store {DefeatUdros}. Check that the achievement is published for App ID {DemoAppId}. Will retry.");
+    }
+
+    private void UpdateLeaderboards()
+    {
+        // Steam accepts one outstanding score upload at a time across all boards.
+        foreach (var board in _leaderboards)
+            if (board.UploadInFlight)
+                return;
+        foreach (var board in _leaderboards)
+        {
+            board.Update();
+            if (board.UploadInFlight)
+                break;
+        }
     }
 
     private void OnStatsStored(UserStatsStored_t result)
@@ -139,7 +161,8 @@ public sealed class SteamAchievementManager : MonoBehaviour
         EnemyEvents.EnemyKilled -= OnEnemyKilled;
         if (_statsStored != null)
         {
-            _leaderboard.Dispose();
+            foreach (var board in _leaderboards)
+                board.Dispose();
             _statsStored.Dispose();
             SteamAPI.Shutdown();
         }
