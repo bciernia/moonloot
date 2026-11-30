@@ -170,9 +170,16 @@ public class QuestJournal : MonoBehaviour, ISaveable
 
     private void HandleMapCompleted(string sceneName)
     {
+        var locationName = HordeManager.Instance?.GetLocationSceneName(sceneName) ?? sceneName;
         UpdateObjectiveProgress((objective, _) =>
-            objective.type == QuestObjectiveType.CompleteMap &&
-            string.Equals(objective.sceneName?.Trim(), sceneName, System.StringComparison.OrdinalIgnoreCase));
+        {
+            if (objective.type != QuestObjectiveType.CompleteMap)
+                return false;
+
+            var target = objective.sceneName?.Trim();
+            return string.Equals(target, sceneName, StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(target, locationName, StringComparison.OrdinalIgnoreCase);
+        });
     }
 
     private void UpdateObjectiveProgress(

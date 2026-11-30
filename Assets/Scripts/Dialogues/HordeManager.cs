@@ -48,7 +48,9 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
     public BoostPickup RollBoostDrop(EnemyStatistics enemy) =>
         IsNightRunning && hordeConfig != null ? hordeConfig.RollBoostDrop(enemy) : null;
     private string _previousScene;
-    private int _aliveEnemies = 0;
+    private readonly HashSet<EnemyStatistics> _livingEnemies = new();
+    private HordeMapPopulation _mapPopulation = HordeMapPopulation.Standard;
+    private float _nextPopulationCleanup;
     private HordeObjective _currentObjective;
 
     [Header("Defend objective object")]
@@ -119,6 +121,12 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
     private Coroutine _sceneSpawnRoutine;
     
     public NightLocationSO CurrentNightLocation { get; private set; }
+
+    public string GetLocationSceneName(string sceneName)
+    {
+        var location = _nightDatabase?.NormalNights?.Find(night => night != null && night.ContainsScene(sceneName));
+        return location != null ? location.SceneName : sceneName;
+    }
     
     public HordeData PreparedData { get; private set; }
     public MutationData PreparedMutation { get; private set; }
@@ -132,6 +140,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
     public HordeObjective CurrentObjective => _currentObjective;
     public bool IsTutorialRun => _tutorialRun;
     public bool IsNightRunning => _isNightRunning;
+    public int CurrentWave => _currentWave;
     public bool IsHeroNight => NightCycleStep == 3;
 
     private GameObject _defendTarget;
@@ -235,8 +244,24 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
         CorruptedVillager.OnCorruptedVillagerKilled += RefreshObjective;
     }
 
+    private void OnEnable() => EnemyEvents.EnemyKilled += RemoveLivingEnemy;
+
+    private void RemoveLivingEnemy(EnemyStatistics enemy) => _livingEnemies.Remove(enemy);
+
+    private bool HasRoomForEnemies(int limit)
+    {
+        if (_livingEnemies.Count >= limit && Time.time >= _nextPopulationCleanup)
+        {
+            // Some scene objects can be destroyed without a kill event.
+            _livingEnemies.RemoveWhere(enemy => enemy == null);
+            _nextPopulationCleanup = Time.time + 1f;
+        }
+        return _livingEnemies.Count < limit;
+    }
+
     private void OnDisable()
     {
+        EnemyEvents.EnemyKilled -= RemoveLivingEnemy;
         if (InventoryController.Instance != null)
         {
             InventoryController.Instance.OnInventoryChanged -= RefreshObjective;
@@ -300,19 +325,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
 
         SpawnBoss(data);
 
-        var enemiesToSpawn =
-            baseEnemiesPerWave +
-            (_currentWave - 1) * additionalEnemiesPerWave;
-
-        enemiesToSpawn =
-            Mathf.RoundToInt(enemiesToSpawn * 0.5f);
-
-        for (var i = 0; i < enemiesToSpawn; i++)
-        {
-            SpawnEnemyNearPlayer(spawners, data);
-
-            yield return new WaitForSeconds(spawnDelay);
-        }
+        yield return SpawnWave(spawners, data, bossEscort: true);
     }
     
     private IEnumerator BossToEndlessTimer(EnemySpawner[] spawners)
@@ -515,32 +528,35 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
     
     private IEnumerator SpawnWave(
         EnemySpawner[] spawners,
-        HordeData data)
+        HordeData data,
+        bool bossEscort = false)
     {
         var enemiesToSpawn =
             baseEnemiesPerWave +
             (_currentWave - 1) * additionalEnemiesPerWave;
+
+        if (bossEscort)
+            enemiesToSpawn = Mathf.RoundToInt(enemiesToSpawn * 0.5f);
+        float spawnWindow = enemiesToSpawn * spawnDelay;
+        enemiesToSpawn = _mapPopulation.WaveSize(enemiesToSpawn);
+        if (enemiesToSpawn <= 0)
+            yield break;
+        var delay = new WaitForSeconds(spawnWindow / enemiesToSpawn);
+
+        var validSpawners = (spawners ?? Array.Empty<EnemySpawner>())
+            .Where(x => x != null && x.spawnPoint != null).ToArray();
+        if (validSpawners.Length == 0 && !_tutorialRun && !bossEscort)
+            yield break;
 
         for (var i = 0; i < enemiesToSpawn; i++)
         {
             if (!_isNightRunning)
                 yield break;
 
-            if ((spawners == null || spawners.Length == 0) && !_tutorialRun)
-                yield break;
+            if (HasRoomForEnemies(_mapPopulation.AliveLimit))
+                SpawnEnemyNearPlayer(validSpawners, data);
 
-            var validSpawners = spawners
-                ?? Array.Empty<EnemySpawner>();
-            validSpawners = validSpawners
-                .Where(x => x != null && x.spawnPoint != null)
-                .ToArray();
-
-            if (validSpawners.Length == 0 && !_tutorialRun)
-                yield break;
-
-            SpawnEnemyNearPlayer(validSpawners, data);
-
-            yield return new WaitForSeconds(spawnDelay);
+            yield return delay;
         }
     }
     
@@ -730,10 +746,11 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
         _lastDialogueLocation = CurrentNightLocation.SceneName;
         _lastDialogueHordeNumber = currentHorde;
 
-        Debug.Log($"LOADING SCENE: {CurrentNightLocation.SceneName}");
+        var sceneName = CurrentNightLocation.RollSceneName();
+        Debug.Log($"Starting {CurrentNightLocation.Title} in scene {sceneName}");
 
         LoadingSceneManager.Instance.LoadScene(
-            CurrentNightLocation.SceneName,
+            sceneName,
             true
         );
 
@@ -1052,7 +1069,15 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
         
         _currentMutationType = PreparedMutation.Mutation;
 
-        _aliveEnemies = 0;
+        _mapPopulation = CurrentNightLocation.IsBossArena
+            ? HordeMapPopulation.Standard
+            : HordeMapPopulation.Measure();
+        if (_mapPopulation.AliveLimit != int.MaxValue)
+        {
+            foreach (var enemy in FindObjectsByType<EnemyStatistics>(FindObjectsSortMode.None))
+                if (enemy.CharacterType == CharacterType.Enemy)
+                    _livingEnemies.Add(enemy);
+        }
         
         Debug.Log($"Objective: {_currentObjective.ToString()}");
 
@@ -1092,8 +1117,6 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
 
         Debug.Log("Boss Arena Started");
 
-        _aliveEnemies = 0;
-
         SpawnBoss(data);
 
         var spawnTimer = 0f;
@@ -1105,7 +1128,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
 
             if (spawnTimer >= spawnInterval)
             {
-                if (_aliveEnemies < 20)
+                if (HasRoomForEnemies(20))
                 {
                     SpawnEnemyNearPlayer(spawners, data);
                 }
@@ -1228,8 +1251,6 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
         EnemySpawner[] spawners,
         HordeData data)
     {
-        _aliveEnemies = 0;
-
         // Keep the wave timers in this coroutine so StopNight cancels them too.
         yield return HordeWaveRoutine(spawners, data);
 
@@ -1245,8 +1266,6 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
         var elapsed = 0f;
         var speedIncreaseTimer = 0f;
 
-        _aliveEnemies = 0;
-
         // SpawnExit();
         while (_isNightRunning)
         {
@@ -1255,7 +1274,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
 
             if (spawnTimer >= spawnInterval)
             {
-                if (_aliveEnemies < 50)
+                if (HasRoomForEnemies(50))
                 {
                     SpawnEnemyNearPlayer(spawners, data);
                 }
@@ -1288,6 +1307,9 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
             _mimicRoutine = null;
         }
         _isNightRunning = false;
+        _mapPopulation = HordeMapPopulation.Standard;
+        _livingEnemies.Clear();
+        _nextPopulationCleanup = 0f;
 
         if (_sceneSpawnRoutine != null)
         {
@@ -1642,9 +1664,8 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
             ApplyMoonObjectiveEffects(stats);
             ApplyMoonHitEffects(stats);
             ApplyMoonAttackEffects(stats);
+            _livingEnemies.Add(stats);
         }
-
-        _aliveEnemies++;
     }
     
     private void SpawnSpecialChests()
@@ -1660,7 +1681,8 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
 
     public void SpawnChestGuard(EnemySpawner[] spawners)
     {
-        if (!_isNightRunning || CurrentEnemyPool == null || Player.Instance == null)
+        if (!_isNightRunning || CurrentEnemyPool == null || Player.Instance == null ||
+            !HasRoomForEnemies(_mapPopulation.AliveLimit))
             return;
 
         var center = (Vector2)Player.Instance.transform.position;
@@ -1771,7 +1793,6 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
         DefendTarget = _defendTarget.transform;
 
         _defendActive = true;
-        _aliveEnemies = 0;
 
         var timer = 0f;
         var spawnTimer = 0f;
@@ -1794,7 +1815,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
 
             if (spawnTimer >= nextSpawnTime)
             {
-                if (_aliveEnemies < _maxAliveEnemies)
+                if (HasRoomForEnemies(_maxAliveEnemies))
                 {
                     SpawnOneEnemy(spawners, data);
                 }
@@ -1893,9 +1914,8 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
 
             ApplySharedDamageProfile(stats);
             ApplyMutation(stats);
+            _livingEnemies.Add(stats);
         }
-
-        _aliveEnemies++;
     }
     
     public void FailDefendObjective()
@@ -1969,8 +1989,8 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
                 }
                 
                 ApplyMutation(stats);
+                _livingEnemies.Add(stats);
             }
-            _aliveEnemies++;
 
             yield return new WaitForSeconds(1f);
         }
@@ -1994,7 +2014,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
                 _endlessStage * endlessSpawnIntervalDecrease
             );
 
-            if (_aliveEnemies < endlessMaxAliveEnemies)
+            if (HasRoomForEnemies(Mathf.Min(endlessMaxAliveEnemies, _mapPopulation.AliveLimit)))
             {
                 SpawnEndlessEnemy(spawners);
 
@@ -2086,9 +2106,8 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
             ApplyMoonObjectiveEffects(stats);
             ApplyMoonHitEffects(stats);
             ApplyMoonAttackEffects(stats);
+            _livingEnemies.Add(stats);
         }
-
-        _aliveEnemies++;
     }
     
     private void ShowBossWinScreen()
@@ -2152,11 +2171,9 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
         if (_currentObjective == HordeObjective.DefendObject)
             return;
 
-        _aliveEnemies--;
+        Debug.Log($"Enemy killed. Remaining: {_livingEnemies.Count}");
 
-        Debug.Log($"Enemy killed. Remaining: {_aliveEnemies}");
-
-        if (_aliveEnemies <= 0)
+        if (_livingEnemies.Count == 0)
         {
             StartCoroutine(FinalKillSequence());
 
@@ -2260,7 +2277,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
         SaveLoadManager.Instance.Save();
     }
 
-    public int GetRemainEnemies() => _aliveEnemies;
+    public int GetRemainEnemies() => _livingEnemies.Count;
 
     private MutationData GetRandomMutation() => _mutationDatabase.Mutations[Random.Range(0, _mutationDatabase.Mutations.Count)];
 
@@ -2725,7 +2742,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
     public void SpawnEnemyFromBoss(Vector3 position)
     {
         var pool = CurrentEnemyPool;
-        if (pool == null)
+        if (pool == null || !HasRoomForEnemies(_mapPopulation.AliveLimit))
             return;
 
         if (pool == null || pool.NormalEnemies == null || pool.NormalEnemies.Count == 0)
@@ -2753,7 +2770,7 @@ public class HordeManager : Singleton<HordeManager>, ISaveable
     public void SpawnBossElite(Vector3 position)
     {
         var enemyPool = CurrentEnemyPool;
-        if (enemyPool == null)
+        if (enemyPool == null || !HasRoomForEnemies(_mapPopulation.AliveLimit))
             return;
 
         var pool = enemyPool.EliteEnemies;

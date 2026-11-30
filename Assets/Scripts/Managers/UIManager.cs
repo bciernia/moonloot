@@ -697,7 +697,7 @@ public class UIManager : MonoBehaviour
             return true;
 
         return hordeManager.CurrentNightLocation != null &&
-               sceneName == hordeManager.CurrentNightLocation.SceneName;
+               hordeManager.CurrentNightLocation.ContainsScene(sceneName);
     }
 
     private void StretchFullMapImageToPanel()

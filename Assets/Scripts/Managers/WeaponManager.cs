@@ -8,6 +8,7 @@ public class WeaponManager: Singleton<WeaponManager>
 {
     [Header("Config")]
     [SerializeField] private Image _weaponIcon;
+    [SerializeField] private Image _attackCooldownImage;
     [SerializeField] private TextMeshProUGUI _weaponManaTMP;
 
     [SerializeField] private WeaponItemSO _weapon;
@@ -16,7 +17,7 @@ public class WeaponManager: Singleton<WeaponManager>
 
     [SerializeField] private WeaponItemSO fists;
 
-    private Image _attackCooldownImage;
+    public Image AttackCooldownImage => _attackCooldownImage != null ? _attackCooldownImage : _weaponIcon;
 
     public void SetWeapon(WeaponItemSO weaponItem, List<ItemParameter> itemState, bool isFromLoading = false)
     {
@@ -76,9 +77,6 @@ public class WeaponManager: Singleton<WeaponManager>
         {
             _weaponIcon.sprite = weapon.Image;
             _weaponIcon.gameObject.SetActive(true);
-
-            if (_attackCooldownImage != null)
-                _attackCooldownImage.sprite = weapon.Image;
         }
 
         var projectileManaCost = weapon.ProjectilePrefab != null && weapon.ProjectilePrefab.ProjectileSo != null
@@ -110,39 +108,4 @@ public class WeaponManager: Singleton<WeaponManager>
             EquippedItemsManager.Instance.SetItemAsEquipped(weapon, ItemType.Weapon, 1, 0, _itemCurrentState);
     }
 
-    public Image GetOrCreateAttackCooldownImage()
-    {
-        if (_attackCooldownImage != null)
-            return _attackCooldownImage;
-
-        if (_weaponIcon == null)
-            return null;
-
-        var overlayObject = new GameObject(
-            "AttackCooldownOverlay",
-            typeof(RectTransform),
-            typeof(CanvasRenderer),
-            typeof(Image));
-        overlayObject.transform.SetParent(_weaponIcon.transform, false);
-
-        var rectTransform = overlayObject.GetComponent<RectTransform>();
-        rectTransform.anchorMin = Vector2.zero;
-        rectTransform.anchorMax = Vector2.one;
-        rectTransform.offsetMin = Vector2.zero;
-        rectTransform.offsetMax = Vector2.zero;
-        rectTransform.localScale = Vector3.one;
-
-        _attackCooldownImage = overlayObject.GetComponent<Image>();
-        _attackCooldownImage.sprite = _weaponIcon.sprite;
-        _attackCooldownImage.type = Image.Type.Filled;
-        _attackCooldownImage.fillMethod = Image.FillMethod.Radial360;
-        _attackCooldownImage.fillOrigin = (int)Image.Origin360.Top;
-        _attackCooldownImage.fillClockwise = false;
-        _attackCooldownImage.fillAmount = 0f;
-        _attackCooldownImage.color = new Color(0.05f, 0.04f, 0.08f, 0.68f);
-        _attackCooldownImage.raycastTarget = false;
-        _attackCooldownImage.preserveAspect = true;
-
-        return _attackCooldownImage;
-    }
 }
